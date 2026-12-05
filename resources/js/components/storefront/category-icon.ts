@@ -5,7 +5,7 @@ import {
     Tablet, Usb, Video, Webcam, Antenna, Wifi, EthernetPort, Wrench,
     CircuitBoard, Gpu, RectangleHorizontal, Phone, Presentation, Tv,
     SprayCan, Droplets, Copy, Shredder, BatteryCharging, Activity,
-    FileText, KeyRound, type LucideIcon,
+    FileText, KeyRound, Smartphone, type LucideIcon,
 } from 'lucide-react';
 import taxonomy from '../../../../config/catalog-taxonomy.json';
 
@@ -20,6 +20,7 @@ const icons: Record<string, LucideIcon> = {
     'Сетевое оборудование': Network, 'Комплектующие': Cpu,
     'Мониторы и периферия': Monitor, 'Печать и расходные материалы': Printer,
     'Электропитание': Battery, 'Программное обеспечение': AppWindow,
+    'Мобильные устройства': Smartphone, 'Смартфоны': Smartphone,
 };
 for (const group of taxonomy) {
     const icon = icons[group.name] ?? groups[group.code] ?? Grid2X2;
