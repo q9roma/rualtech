@@ -1,5 +1,7 @@
 <?php
 
+require __DIR__.'/admin-recovery.php';
+
 use App\Http\Controllers\Frontend\BlogController;
 use App\Http\Controllers\Frontend\ContactController;
 use App\Http\Controllers\Frontend\HomeController;
