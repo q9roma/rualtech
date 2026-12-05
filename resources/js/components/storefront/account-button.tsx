@@ -1,17 +1,16 @@
 import { User } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { router, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { AuthForm } from '@/components/storefront/auth-form';
-import { ProfileModal } from '@/components/storefront/profile-modal';
 import { OrdersDialog } from '@/components/storefront/orders-dialog';
 
 export function AccountButton({ enabled, home, compact = false, bottom = false, showDemo = true }: { enabled: boolean; home: string; compact?: boolean; bottom?: boolean; showDemo?: boolean }) {
     const { authenticated, profileDemoEnabled } = usePage<{ authenticated: boolean; profileDemoEnabled?: boolean }>().props;
     const label = bottom ? <><User aria-hidden="true" /><span>Войти</span></> : <><span className="storefront-account-icon"><img src="/images/figma-account.svg" alt="" /></span>{!compact && 'Войти'}</>;
     const demo = showDemo && profileDemoEnabled && !compact ? <OrdersDialog demo><Button variant="outline" className="storefront-account-button">Тест: все заказы</Button></OrdersDialog> : null;
-    if (authenticated && enabled) return <>{demo}<ProfileModal compact={compact} bottom={bottom} /></>;
+    if (authenticated && enabled) return <Button asChild variant="outline" className={`storefront-account-button${bottom ? ' storefront-bottom-account' : ''}`}><Link href="/account" aria-label="Личный кабинет"><User aria-hidden="true" />{!compact && <span>{bottom ? 'Профиль' : 'Кабинет'}</span>}</Link></Button>;
     return <>{demo}<Button type="button" disabled={!enabled} variant="outline" className={`storefront-account-button${bottom ? " storefront-bottom-account" : ""}`} aria-label="Войти в личный кабинет" title="Личный кабинет" onClick={event => window.dispatchEvent(new CustomEvent('storefront:auth', { detail: event.currentTarget }))}>{label}</Button></>;
 }
 
