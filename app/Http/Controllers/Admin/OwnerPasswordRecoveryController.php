@@ -59,20 +59,40 @@ class OwnerPasswordRecoveryController extends Controller
     public function reset(Request $request)
     {
         $user = $this->owner($request);
+        return $this->completeReset($request, $user);
+    }
+
+    public function showRecovery(Request $request)
+    {
+        return $this->privateResponse(response()->view('admin.owner-password-recovery', ['guestRecovery' => true]));
+    }
+
+    public function recover(Request $request)
+    {
+        // Possession of the short-lived broker token authorizes this reset, never a submitted account ID.
+        $user = \App\Models\User::findOrFail(self::OWNER_ID);
+        return $this->completeReset($request, $user);
+    }
+
+    private function completeReset(Request $request, $user)
+    {
         $data = $request->validate([
             'token' => ['required', 'string', 'regex:/^[a-f0-9]{64}$/'],
             'password' => ['required', 'confirmed', PasswordRule::min(12)->mixedCase()->numbers()->symbols()],
         ]);
-        $status = $this->broker()->reset([
+        $status = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $user, $data) {
+            \App\Models\User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            return $this->broker()->reset([
             'email' => $user->email, 'token' => $data['token'],
             'password' => $data['password'], 'password_confirmation' => $request->input('password_confirmation'),
         ], function ($account, $password) {
             $account->forceFill(['password' => Hash::make($password), 'remember_token' => null])->save();
         });
+        });
         if ($status !== Password::PASSWORD_RESET) {
             return $this->privateResponse(response()->json(['message' => 'Ссылка недействительна или истекла. Получите новую ссылку.'], 422));
         }
-        Log::notice('Owner password changed through authenticated recovery', ['user_id' => $user->id]);
+        Log::notice('Owner password changed through token recovery', ['user_id' => $user->id]);
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

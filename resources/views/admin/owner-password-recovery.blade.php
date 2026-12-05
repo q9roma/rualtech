@@ -5,7 +5,7 @@
 </head><body class="fi-body"><div class="fi-simple-layout"><div class="fi-simple-main-ctn"><main class="fi-simple-main fi-width-lg">
     <section class="owner-recovery">
         <h1>Новый пароль администратора</h1>
-        <div id="issue-panel">
+        <div id="issue-panel" @if($guestRecovery ?? false) hidden @endif>
             <p>Ссылка действует 10 минут и только для вашей текущей сессии администратора. Пароль пока не изменится.</p>
             <x-filament::button id="issue-link" type="button">Получить одноразовую ссылку</x-filament::button>
             <p id="private-link" hidden><a id="open-reset">Открыть форму смены пароля</a></p>
@@ -39,7 +39,7 @@
             async function post(path, data) {
                 const response = await fetch(path, { method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':document.querySelector('meta[name="csrf-token"]').content}, body:JSON.stringify(data) });
                 const result = await response.json().catch(() => ({}));
-                if (!response.ok) throw new Error(response.status === 419 || response.status === 403 ? 'Сессия истекла. Войдите в админку и откройте эту страницу снова.' : Object.values(result.errors || {}).flat().join(' ') || result.message || 'Не удалось выполнить запрос. Повторите попытку.');
+                if (!response.ok) throw new Error(response.status === 419 ? 'Сессия истекла. Откройте ссылку из письма снова.' : Object.values(result.errors || {}).flat().join(' ') || result.message || 'Не удалось выполнить запрос. Повторите попытку.');
                 return result;
             }
             function openFragment() {
@@ -60,10 +60,13 @@
             });
             form.addEventListener('submit', async event => {
                 event.preventDefault(); const button = document.getElementById('save-password'); button.disabled = true; error.hidden = true;
-                try { await post('/admin/security/password/reset', Object.fromEntries(new FormData(form))); form.reset(); form.hidden = true; status.textContent = 'Пароль изменён. Войдите заново с новым паролем.'; document.getElementById('login-link').hidden = false; }
+                try { await post(@json(($guestRecovery ?? false) ? '/admin/recover-password/reset' : '/admin/security/password/reset'), Object.fromEntries(new FormData(form))); form.reset(); form.hidden = true; status.textContent = 'Пароль изменён. Войдите заново с новым паролем.'; document.getElementById('login-link').hidden = false; }
                 catch(e) { showError(e.message); }
                 finally { button.disabled = false; }
             });
+            @if($guestRecovery ?? false)
+            if (!location.hash) status.textContent = 'Откройте персональную ссылку из письма для восстановления пароля.';
+            @endif
             window.addEventListener('hashchange', openFragment); openFragment();
         })();
     </script>

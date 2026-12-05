@@ -72,4 +72,29 @@ class OwnerPasswordRecoveryTest extends TestCase
         $this->postJson('/admin/security/password/reset', $payload)->assertStatus(422);
         $this->assertSame($before, $owner->fresh()->getAuthPassword());
     }
+
+    public function test_email_recovery_works_without_login_only_with_valid_single_use_token(): void
+    {
+        $owner = $this->owner(); $before = $owner->getAuthPassword(); $token = $this->issue($owner);
+        auth()->logout();
+        $this->get('/admin/recover-password')->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        $password = Str::random(28).'aA1!';
+        $payload = ['token' => str_repeat('0', 64), 'password' => $password, 'password_confirmation' => $password];
+        $this->postJson('/admin/recover-password/reset', $payload)->assertStatus(422);
+        $this->assertSame($before, $owner->fresh()->getAuthPassword());
+        $payload['token'] = $token;
+        $this->postJson('/admin/recover-password/reset', $payload)->assertOk();
+        $this->assertGuest();
+        $this->assertTrue(Hash::check($password, $owner->fresh()->getAuthPassword()));
+        $this->postJson('/admin/recover-password/reset', $payload)->assertStatus(422);
+    }
+
+    public function test_expired_email_token_does_not_change_password(): void
+    {
+        $owner = $this->owner(); $before = $owner->getAuthPassword(); $token = $this->issue($owner);
+        auth()->logout(); $this->travel(11)->minutes();
+        $password = Str::random(28).'aA1!';
+        $this->postJson('/admin/recover-password/reset', ['token' => $token, 'password' => $password, 'password_confirmation' => $password])->assertStatus(422);
+        $this->assertSame($before, $owner->fresh()->getAuthPassword());
+    }
 }
