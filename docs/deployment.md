@@ -144,3 +144,7 @@ bash /srv/altech/production/current/scripts/rollback-release.sh production
 ## Изменения после прототипа Lunar
 
 PHP 8.4 теперь обязателен и для разработки; нужны bcmath, exif, intl, gd. CI и release build обновлены. Lunar core 1.5 добавляет собственные таблицы; перед миграциями сохраняйте backup. LUNAR_PROTOTYPE_ENABLED=false обязателен для выпуска (проверяется deploy:check). Установка торгового ядра не означает приёмку checkout для production.
+
+## Ручная доставка проверенного артефакта
+
+При наличии действующего административного SSH-доступа и отсутствии GitHub Environment secrets допускается собрать тот же артефакт через Deploy verified release с artifact_only=true. Сохраняются authorize (включая PRODUCTION_DEPLOY_ENABLED), полная CI-матрица и ограничение package на main. Это не прямой запуск непроверенной рабочей копии. Оператор загружает release.tar.gz и release.tar.gz.sha256 из успешного run для точного main SHA, проверяет SHA-256, передаёт архив и неизменённые scripts/deploy-release.sh / scripts/release-common.sh в /srv/altech/production/incoming/<SHA> и выполняет bash deploy-release.sh production <SHA> через ранее подтверждённый серверный доступ. Обязательные deploy:check, бэкап, миграции, health check и откат сохраняются. Параметры доступа staging не переиспользуются для production. Production должен иметь provisioned shared конфигурацию, legacy rollback release и проверенную Nginx-конфигурацию перед первым переключением. Фактический CI run, SHA, бэкап и исход проверки фиксируются в отчёте выпуска.

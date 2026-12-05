@@ -7,6 +7,11 @@ on:
         required: true
         type: choice
         options: [staging, production]
+      artifact_only:
+        description: Build verified artifact for documented manual SSH deployment
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -57,6 +62,7 @@ jobs:
           if-no-files-found: error
   deploy:
     needs: package
+    if: ${{ !inputs.artifact_only }}
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment }}
     steps:
