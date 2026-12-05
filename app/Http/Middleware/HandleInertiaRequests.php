@@ -33,6 +33,17 @@ class HandleInertiaRequests extends Middleware
             'authenticated' => (bool) $request->user(),
             'commerceEnabled' => (bool) config('commerce.enabled'),
             'cartUrl' => route('cart.index'),
+            'checkoutUrl' => route('checkout.index'),
+            'cartPreview' => function () use ($request) {
+                if (!config('commerce.enabled')) return null;
+                return \Illuminate\Support\Facades\DB::transaction(function () use ($request) {
+                    $service = app(\App\Commerce\ShoppingCart::class);
+                    $cart = $service->current($request);
+                    if (!$cart) return $service->data(null);
+                    $cart = \Lunar\Models\Cart::whereKey($cart->id)->lockForUpdate()->firstOrFail();
+                    return $service->data($cart, $service->refresh($cart));
+                });
+            },
             'cartSummary' => function () use ($request) {
                 if (! config('commerce.enabled') || ! $request->session()->has('commerce.cart_id')) {
                     return ['count' => 0, 'addedUrls' => [], 'lines' => [], 'maxQuantity' => (int) config('commerce.max_quantity')];

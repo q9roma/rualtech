@@ -105,4 +105,19 @@ class CustomerAccessTest extends TestCase
         $this->assertNotNull($buyer->fresh()->email_verified_at);
         $this->get(str_replace('signature=', 'signature=bad', $url))->assertForbidden();
     }
+
+    public function test_shared_cart_preview_and_account_destination_are_usable(): void
+    {
+        $this->artisan('commerce:setup-invoice')->assertSuccessful();
+        $buyer = User::factory()->create();
+        $this->actingAs($buyer)->get('/account')->assertOk()->assertInertia(fn ($page) => $page
+            ->component('account/index')->where('checkoutUrl', url('/checkout'))
+            ->where('cartPreview.lines', [])->where('buyer.email', $buyer->email));
+        $product = \App\Models\Product::create(['name' => 'Тест', 'sku' => 'PREVIEW', 'price' => '1234.56',
+            'currency' => 'RUB', 'availability' => '10', 'is_active' => true]);
+        // Use the actual named route, so the assertion covers the same shared props as the header.
+        $this->post(route('cart.add', $product), ['quantity' => 2])->assertRedirect();
+        $this->get('/cart')->assertInertia(fn ($page) => $page->has('cartPreview.lines', 1)
+            ->where('cartPreview.lines.0.quantity', 2)->where('cartPreview.total', '2 469,12 ₽'));
+    }
 }
