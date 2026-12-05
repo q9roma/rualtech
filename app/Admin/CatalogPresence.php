@@ -20,7 +20,7 @@ class CatalogPresence
     public static function current(string $source): array
     {
         // Only completed full uploads define presence. Partial reviewed batches do not.
-        $upload = CatalogPriceUpload::where('source_profile', $source)->where('status', 'completed')->latest('updated_at')->orderByDesc('id')->first();
+        $upload = CatalogPriceUpload::where('mode','full')->where('source_profile', $source)->where('status', 'completed')->latest('updated_at')->orderByDesc('id')->first();
         if (! $upload) return ['upload' => null, 'hashes' => []];
         $hashes = Cache::remember('catalog-presence:'.$upload->id.':'.$upload->staged_hash, 300, function () use ($upload, $source) {
             $json = Storage::disk('local')->get($upload->directory().'/staged-products.json');

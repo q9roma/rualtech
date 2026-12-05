@@ -1,18 +1,17 @@
 import { Head, InfiniteScroll, router } from '@inertiajs/react';
 import { useRef, useState } from 'react';
-import { X, PackageSearch, SlidersHorizontal, ArrowUpRight } from 'lucide-react';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { X, PackageSearch, SlidersHorizontal } from 'lucide-react';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { CatalogFilters } from '@/components/storefront/catalog-filters';
 import { SubcategoryCards } from '@/components/storefront/subcategory-cards';
 import { CategoryDirectory } from '@/components/storefront/category-directory';
-import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetClose } from '@/components/ui/sheet';
+import { StorefrontSheet } from '@/components/storefront/storefront-sheet';
 import { categoryLabel } from '@/components/storefront/category-label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Page } from '@/components/storefront/content';
 import { ProductCard } from '@/components/storefront/product-card';
-import { ContactDialog } from '@/components/storefront/contact-dialog';
+import { EquipmentHelp } from '@/components/storefront/equipment-help';
 import type { CatalogProps } from '@/types/catalog';
 import { WindowsZone, type WindowsTab } from '@/components/storefront/windows-zone';
 import { WorkplaceScene } from '@/components/storefront/collection-scenes';
@@ -48,16 +47,6 @@ export default function Catalog(props: CatalogProps & { windowsTabs?: WindowsTab
                 <CatalogFilters filters={filters} facets={facets} loading={loading} onApply={apply} />
             </aside>
             <section ref={listingRef} aria-label="Товары" aria-busy={loading} className="catalog-listing">
-                <div className="catalog-directory-mobile">
-                    <Sheet open={mobileOpen} onOpenChange={setMobileOpen}><SheetTrigger asChild><Button variant="outline"><SlidersHorizontal aria-hidden="true" />Категории и фильтры</Button></SheetTrigger>
-                        <SheetContent side="left" className="catalog-directory-sheet catalog-filter-sheet" showCloseButton={false}>
-                            <SheetHeader><SheetTitle>Категории и фильтры</SheetTitle><SheetDescription>Выберите раздел и уточните параметры товаров.</SheetDescription><SheetClose asChild><Button variant="ghost" size="icon" className="catalog-sheet-close" aria-label="Закрыть категории"><X /></Button></SheetClose></SheetHeader>
-                            <ScrollArea fadeEdges className="catalog-mobile-scroll" type="auto"><div className="catalog-category-section"><CategoryDirectory {...directoryProps} /></div>
-                <CatalogFilters filters={filters} facets={facets} loading={loading} onApply={apply} />
-                            </ScrollArea><div className="catalog-filter-footer"><SheetClose asChild><Button disabled={loading}>{loading ? 'Обновляем…' : `Показать товары (${products.total})`}</Button></SheetClose></div>
-                        </SheetContent>
-                    </Sheet>
-                </div>
                 {props.collection && <section className="catalog-collection-summary" aria-labelledby="collection-heading">
                     <div className="catalog-collection-hero">
                     <div className="catalog-collection-copy">
@@ -77,7 +66,16 @@ export default function Catalog(props: CatalogProps & { windowsTabs?: WindowsTab
                 </section>}
                 <div className="catalog-toolbar catalog-toolbar-plain catalog-heading-toolbar">
                     <div className="catalog-context">{props.collection ? <span className="catalog-collection-count">{productCountLabel}</span> : <h1>{categoryLabel(filters.category) || (filters.search ? 'Результаты поиска' : 'Все товары')}</h1>}</div>
-                    <div className="catalog-content-sort"><Select value={filters.sort} disabled={loading} onValueChange={sort => apply({ sort })}><SelectTrigger aria-label="Сортировка товаров"><SelectValue /></SelectTrigger><SelectContent align="end">{sortOptions.map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select></div>
+                    <div className="catalog-listing-controls">
+                <div className="catalog-directory-mobile">
+                    <StorefrontSheet open={mobileOpen} onOpenChange={setMobileOpen} title="Фильтры" description="Выберите раздел и уточните параметры товаров." closeLabel="Закрыть фильтры"
+                        trigger={<Button variant="outline"><SlidersHorizontal aria-hidden="true" />Фильтры</Button>}
+                        footer={<Button disabled={loading}>{loading ? 'Обновляем…' : `Показать товары (${products.total})`}</Button>}>
+                        <div className="catalog-category-section"><CategoryDirectory {...directoryProps} /></div>
+                        <CatalogFilters filters={filters} facets={facets} loading={loading} onApply={apply} />
+                    </StorefrontSheet>
+                </div>
+                    <div className="catalog-content-sort"><Select value={filters.sort} disabled={loading} onValueChange={sort => apply({ sort })}><SelectTrigger aria-label="Сортировка товаров"><SelectValue>{sortOptions.find(([value]) => value === filters.sort)?.[1]}</SelectValue></SelectTrigger><SelectContent align="end">{sortOptions.map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select></div></div>
                     <span className="sr-only" role="status">{loading ? 'Обновляем выдачу…' : productCountLabel}</span>
                 </div>
                 <SubcategoryCards {...directoryProps} />
@@ -92,11 +90,11 @@ export default function Catalog(props: CatalogProps & { windowsTabs?: WindowsTab
                     <Button variant="ghost" size="sm" disabled={loading} onClick={() => apply({ search: '', category: '', sort: 'name', price_min: null, price_max: null, brands: [], in_stock: false })}>Сбросить всё</Button>
                 </div>}
                 {products.data.length ? <InfiniteScroll key={JSON.stringify(filters)} data="products" buffer={400} preserveUrl itemsElement=".catalog-products" next={({ loading: fetching, fetch, hasMore }) => hasMore && <div className="catalog-load-more"><Button variant="ghost" onClick={fetch} disabled={fetching}>{fetching ? 'Загружаем товары…' : 'Показать ещё'}</Button></div>}><div className="catalog-products storefront-home-products">{!!props.windowsTabs?.length && <div className="catalog-brand-zone"><WindowsZone tabs={props.windowsTabs} /></div>}{products.data.map(product => <ProductCard key={product.id} product={product} variant="standard" />)}</div></InfiniteScroll> : <div className="catalog-no-results"><PackageSearch size={32} /><h2>Товары не найдены</h2><p>Попробуйте расширить диапазон цены или убрать часть фильтров.</p><Button variant="outline" disabled={loading} onClick={() => apply({ search: '', category: '', sort: 'name', price_min: null, price_max: null, brands: [], in_stock: false })}>Показать все товары</Button></div>}
-                {(products.prev_page_url || products.next_page_url) && <nav className="flex justify-between gap-4 py-4 text-sm" aria-label="Страницы каталога">
+                {(products.prev_page_url || products.next_page_url) && <noscript><nav className="flex justify-between gap-4 py-4 text-sm" aria-label="Страницы каталога">
                     {products.prev_page_url && <a className="underline" href={products.prev_page_url}>Предыдущая страница</a>}
                     {products.next_page_url && <a className="underline" href={products.next_page_url}>Следующая страница</a>}
-                </nav>}
-                <section className="equipment-help" aria-label="Помощь с подбором оборудования"><div className="catalog-help-copy"><h2>Не нашли нужное оборудование? Найдем и поставим</h2><p>Укажите модель или задачу — мы займемся и реализуем</p></div><ContactDialog label="Поставить задачу" secondary service="Подбор оборудования из каталога" className="catalog-help-action" icon={<ArrowUpRight aria-hidden="true" />} /></section>
+                </nav></noscript>}
+                <EquipmentHelp service="Подбор оборудования из каталога" />
             </section>
         </SidebarProvider>
         {props.categoryGuide && <section className="mt-8 space-y-4 rounded-xl border p-6" aria-label={props.categoryGuide.heading}>

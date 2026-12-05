@@ -180,3 +180,41 @@
 
 
 
+/* Shared supplied artwork for homepage, service listings and related directions. */
+.desk-home-illustrations .desk-scene { display:none; }
+.desk-home-scene { position:absolute; inset:0; z-index:-2; pointer-events:none; }
+.desk-home-scene img { position:absolute; display:block; width:var(--home-art-size); max-width:none; height:auto; right:var(--home-art-right); top:var(--home-art-top); }
+.desk-home-illustrations .desk-a-ws { --home-art-size:300px; --home-art-right:40px; --home-art-top:-78px; }
+.desk-home-illustrations .desk-a-srv { --home-art-size:360px; --home-art-right:-20px; --home-art-top:20px; }
+.desk-home-illustrations .desk-a-net { --home-art-size:230px; --home-art-right:-56px; --home-art-top:-62px; }
+.desk-home-illustrations .desk-a-sw { --home-art-size:230px; --home-art-right:-40px; --home-art-top:-78px; }
+.desk-home-illustrations .desk-a-vid { --home-art-size:280px; --home-art-right:80px; --home-art-top:-104px; }
+.desk-home-illustrations .desk-a-prn { --home-art-size:340px; --home-art-right:-20px; --home-art-top:0px; }
+.desk-home-illustrations .desk-a-ups,.desk-home-illustrations .desk-a-pc { --home-art-size:230px; --home-art-right:-44px; --home-art-top:-78px; }
+@media(max-width:1023px) { .desk-home-illustrations .desk-a-srv,.desk-home-illustrations .desk-a-prn { --home-art-size:300px; } }
+@media(max-width:640px) { .desk-home-illustrations .desk-card { --home-art-size:220px; --home-art-right:-24px; --home-art-top:-58px; } }
+/* Homepage cards reuse each direction's existing hero colour family. */
+.desk-home-illustrations .desk-a-net,.desk-home-illustrations .desk-a-vid { --glow:radial-gradient(ellipse at 75% 15%,#c9e9e4,transparent 75%); }
+.desk-home-illustrations .desk-a-sw { --glow:radial-gradient(ellipse at 75% 15%,#e1d8f7,transparent 75%); }
+.desk-home-illustrations .desk-a-ups { --glow:radial-gradient(ellipse at 75% 15%,#deedc8,transparent 75%); }
+.desk-home-illustrations .desk-a-prn,.desk-home-illustrations .desk-a-pc { --glow:radial-gradient(ellipse at 75% 15%,#f0e1c4,transparent 75%); }
+.desk-home-illustrations .desk-card::before { content:""; position:absolute; inset:-10%; z-index:-3; pointer-events:none; background:var(--glow); filter:blur(24px); opacity:.32; transition:opacity .25s ease-out,transform .35s ease-out; }
+.desk-home-illustrations .desk-card:has(.desk-card__link:focus-visible)::before { opacity:.55; transform:scale(1.08); }
+@media(hover:hover) { .desk-home-illustrations .desk-card:hover::before { opacity:.55; transform:scale(1.08); } }
+@media(prefers-reduced-motion:reduce) { .desk-home-illustrations .desk-card::before { transition:none; } }
+/* Printing uses the existing lavender family; supplied artwork is unchanged. */
+.desk-home-illustrations .desk-a-prn { --glow:radial-gradient(ellipse at 75% 15%,#e1d8f7,transparent 75%); }
+/* Base index.html from grid-real (3): original fragments, not index-v2 crops. */
+.desk-home-illustrations .desk-a-ws { --home-art-size:249px; --home-art-right:60px; --home-art-top:-40px; }
+.desk-home-illustrations .desk-a-srv { --home-art-size:270px; --home-art-right:calc(50% - 135px); --home-art-top:35px; }
+.desk-home-illustrations .desk-a-net { --home-art-size:249px; --home-art-right:-18px; --home-art-top:-62px; }
+.desk-home-illustrations .desk-a-sw { --home-art-size:207px; --home-art-right:-56px; --home-art-top:-57px; }
+.desk-home-illustrations .desk-a-vid { --home-art-size:300px; --home-art-right:35px; --home-art-top:-117px; }
+.desk-home-illustrations .desk-a-prn { --home-art-size:349px; --home-art-right:calc(50% - 174.5px); --home-art-top:16px; }
+.desk-home-illustrations .desk-a-ups { --home-art-size:200px; --home-art-right:-4px; --home-art-top:-29px; }
+.desk-home-illustrations .desk-a-pc { --home-art-size:206px; --home-art-right:-1px; --home-art-top:-66px; }
+@media(max-width:640px) {
+ .desk-home-illustrations .desk-card { --home-art-size:220px; --home-art-right:-24px; --home-art-top:-58px; }
+ .desk-home-illustrations .desk-a-srv,.desk-home-illustrations .desk-a-prn { --home-art-right:calc(50% - 110px); }
+ .desk-home-illustrations .desk-a-prn { --home-art-size:220px; --home-art-right:calc(50% - 110px); --home-art-top:-24px; }
+}

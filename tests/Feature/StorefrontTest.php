@@ -48,7 +48,7 @@ class StorefrontTest extends TestCase
         $data['post']->update(['content' => '<p>Короткая статья</p>']);
         $this->assertSame(1, $data['post']->fresh()->reading_time);
         $data['page']->update(['content' => '<h2>Доставка</h2><p>По согласованию</p>']);
-        $this->get('/about')->assertInertia(fn (Assert $page) => $page
+        $this->get('/company-info')->assertInertia(fn (Assert $page) => $page
             ->where('description', 'Доставка По согласованию'));
     }
 
@@ -98,7 +98,7 @@ class StorefrontTest extends TestCase
             'short_description' => 'Сборка и настройка', 'description' => '<p>Описание услуги</p>', 'features' => ['Гарантия'], 'price_from' => 1000]);
         $post = BlogPost::create(['excerpt' => 'Краткое описание', 'title' => 'Статья', 'slug' => 'article', 'is_published' => true,
             'content' => '<p>Содержание статьи</p>', 'tags' => ['Серверы']]);
-        $page = Page::create(['title' => 'О компании', 'slug' => 'about', 'is_active' => true,
+        $page = Page::create(['title' => 'О компании', 'slug' => 'company-info', 'is_active' => true,
             'content' => '<h2>Компания</h2><p style="color:green" onclick="alert(1)">Текст</p><script>alert(1)</script><a href="javascript:alert(1)">Ссылка</a>']);
         $product = Product::create(['name' => 'Сервер', 'sku' => 'SRV-1', 'is_active' => true, 'price' => 100, 'currency' => 'RUB']);
         return compact('category', 'service', 'post', 'page', 'product');
@@ -122,13 +122,13 @@ class StorefrontTest extends TestCase
         foreach ([
             '/' => 'home', '/services' => 'services/directions', '/services/servers' => 'services/category',
             '/services/servers/build' => 'services/show', '/blog' => 'blog/index',
-            '/blog/article' => 'blog/show', '/about' => 'page', '/product/'.$data['product']->id => 'products/show',
+            '/blog/article' => 'blog/show', '/company-info' => 'page', '/product/'.$data['product']->id => 'products/show',
         ] as $url => $component) {
             $this->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page
                 ->component($component)->where('canonicalUrl', url($url))
                 ->has('navigation.pages', 1)->where('contactUrl', route('contact.order-service')));
         }
-        $this->get('/about')->assertInertia(fn (Assert $page) => $page
+        $this->get('/company-info')->assertInertia(fn (Assert $page) => $page
             ->where('content', fn ($html) => str_contains($html, '<h2>Компания</h2>')
                 && ! preg_match('/script|onclick|style=|javascript:/i', $html)));
         $this->get('/services/servers/build')->assertInertia(fn (Assert $page) => $page
@@ -142,7 +142,7 @@ class StorefrontTest extends TestCase
         $data['post']->update(['is_published' => false]);
         $data['page']->update(['is_active' => false]);
         $data['product']->update(['is_active' => false]);
-        foreach (['/services/servers/build', '/blog/article', '/about', '/product/'.$data['product']->id] as $url) {
+        foreach (['/services/servers/build', '/blog/article', '/company-info', '/product/'.$data['product']->id] as $url) {
             $this->get($url)->assertNotFound();
         }
         $this->get('/')->assertInertia(fn (Assert $page) => $page->has('services', 0)->has('pages', 0)->has('navigation.pages', 0));
@@ -176,7 +176,7 @@ class StorefrontTest extends TestCase
         foreach ([
             '/' => 'frontend.home', '/services' => 'frontend.services.index', '/services/servers' => 'frontend.services.category',
             '/services/servers/build' => 'frontend.services.show', '/blog' => 'frontend.blog.index',
-            '/blog/article' => 'frontend.blog.show', '/about' => 'frontend.page',
+            '/blog/article' => 'frontend.blog.show', '/company-info' => 'frontend.page',
             '/product/'.$data['product']->id => 'frontend.products.show',
         ] as $url => $view) { $this->get($url)->assertOk()->assertViewIs($view); $this->assertSame($bufferLevel, ob_get_level(), $url); }
     }

@@ -1,10 +1,14 @@
 import { Page, type PageProps } from '@/components/storefront/content';
 import { ServicesOverview, type Direction } from '@/components/storefront/services-overview';
-import { ContactDialog } from '@/components/storefront/contact-dialog';
+import { EquipmentHelp } from '@/components/storefront/equipment-help';
+import { ServiceLandingHero } from '@/components/storefront/service-landing-hero';
 
 export default function Directions(props: PageProps & { directions: Direction[] }) {
-    return <Page {...props}>
-        <ServicesOverview directions={props.directions} title="Подберём решение под вашу задачу" />
-        <div className="storefront-direction-request"><div><h2>Нужна помощь с выбором?</h2><p>Расскажите о задаче, количестве оборудования и бюджете. Поможем составить подборку.</p></div><ContactDialog service="Подбор оборудования и ПО" label="Запросить подбор" /></div>
+    return <Page {...props} serviceHero hideSubheader>
+        <div className="service-page service-detail service-directions-page">
+            <ServiceLandingHero title={props.title} description={props.description} homeUrl={props.navigation.home} servicesUrl={props.navigation.services} />
+            <ServicesOverview directions={props.directions} title="Направления услуг" hideTitle />
+            <EquipmentHelp service="Подбор оборудования и ПО" />
+        </div>
     </Page>;
 }

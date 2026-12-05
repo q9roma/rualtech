@@ -6,8 +6,8 @@ function Tabs({ className, ...props }: React.ComponentProps<typeof TabsPrimitive
     return <TabsPrimitive.Root data-slot="tabs" className={cn('flex flex-col gap-2', className)} {...props}/>;
 }
 
-function TabsList({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.List>) {
-    return <TabsPrimitive.List data-slot="tabs-list" className={cn('bg-muted text-muted-foreground inline-flex h-9 w-fit items-center justify-center rounded-lg p-[3px]', className)} {...props}/>;
+function TabsList({ className, variant = 'default', ...props }: React.ComponentProps<typeof TabsPrimitive.List> & { variant?: 'default'|'line' }) {
+    return <TabsPrimitive.List data-slot="tabs-list" data-variant={variant} className={cn('bg-muted text-muted-foreground inline-flex h-9 w-fit items-center justify-center rounded-lg p-[3px]', className)} {...props}/>;
 }
 
 function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.Trigger>) {

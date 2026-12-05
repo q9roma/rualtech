@@ -19,7 +19,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(\App\Admin\Search\CatalogQueryInterpreter::class, \App\Admin\Search\LiteralQueryInterpreter::class);
+        $this->app->bind(\App\Admin\Descriptions\DescriptionGenerator::class, fn ($app) => $app->make(\App\Admin\Descriptions\RegDescriptionGenerator::configured() ? \App\Admin\Descriptions\RegDescriptionGenerator::class : \App\Admin\Descriptions\DemoDescriptionGenerator::class));
     }
 
     /**

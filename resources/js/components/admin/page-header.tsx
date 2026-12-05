@@ -3,12 +3,13 @@ import { Link } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
-export function AdminPageHeader({ title, description, back, actions, navigation }: {
+export function AdminPageHeader({ title, description, back, actions, navigation, context }: {
     title: string;
     description?: ReactNode;
     back?: { href: string; label: string };
     actions?: ReactNode;
     navigation?: ReactNode;
+    context?: ReactNode;
 }) {
     return <header className="admin-page-heading">
         <div className="admin-page-heading-main">
@@ -16,6 +17,7 @@ export function AdminPageHeader({ title, description, back, actions, navigation 
             <div className="admin-page-heading-copy"><h1>{title}</h1>{description && <div className="admin-page-description">{description}</div>}</div>
         </div>
         {actions && <div className="admin-page-heading-actions">{actions}</div>}
+        {context && <div className="admin-page-heading-context">{context}</div>}
         {navigation && <div className="admin-page-heading-navigation">{navigation}</div>}
     </header>;
 }

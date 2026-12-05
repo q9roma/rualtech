@@ -19,13 +19,13 @@ class SiteSeoTest extends TestCase
 
     public function test_public_pages_have_server_content_and_cms_html_stays_sanitized(): void
     {
-        Page::create(['title' => 'О компании', 'slug' => 'about', 'is_active' => true,
+        Page::create(['title' => 'О компании', 'slug' => 'company-info', 'is_active' => true,
             'content' => '<h2>Наша команда</h2><script>alert(1)</script>']);
-        foreach (['/', '/catalog', '/services', '/blog', '/delivery', '/about'] as $url) {
+        foreach (['/', '/catalog', '/services', '/blog', '/delivery', '/company-info'] as $url) {
             $this->get($url)->assertOk()->assertSee('<h1>', false)
                 ->assertSee('name="description"', false)->assertSee('rel="canonical"', false);
         }
-        $this->get('/about')->assertSee('<h2>Наша команда</h2>', false)->assertDontSee('<script>alert(1)</script>', false);
+        $this->get('/company-info')->assertSee('<h2>Наша команда</h2>', false)->assertDontSee('<script>alert(1)</script>', false);
     }
 
     public function test_category_is_indexable_filters_are_not_and_pagination_is_crawlable(): void

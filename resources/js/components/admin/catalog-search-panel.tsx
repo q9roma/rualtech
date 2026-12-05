@@ -10,8 +10,8 @@ export function CatalogFilter({label, ...props}: Parameters<typeof Choice>[0]) {
     return <div className="min-w-0 space-y-2"><label htmlFor={id} className="text-xs font-medium text-muted-foreground">{label}</label><Choice {...props} id={id} label={label}/></div>;
 }
 
-export function CatalogSearchPanel({search,onSearch,onSubmit,total,children,chips,onReset,filterLabel='Фильтры',placeholder='Название или артикул',searchLabel='Поиск товаров',actions,loading=false}: {
-    actions?:ReactNode;loading?:boolean;placeholder?:string;searchLabel?:string;filterLabel?:string;search:string;onSearch:(value:string)=>void;onSubmit:()=>void;total:number;children:ReactNode;
+export function CatalogSearchPanel({search,onSearch,onSubmit,total,children,chips,onReset,filterLabel='Фильтры',placeholder='Название или артикул',searchLabel='Поиск товаров',actions,loading=false,showTotal=true}: {
+    actions?:ReactNode;loading?:boolean;showTotal?:boolean;placeholder?:string;searchLabel?:string;filterLabel?:string;search:string;onSearch:(value:string)=>void;onSubmit:()=>void;total:number;children:ReactNode;
     chips:{key:string;label:string;remove:()=>void}[];onReset:()=>void;
 }) {
     const id = useId();
@@ -27,8 +27,8 @@ export function CatalogSearchPanel({search,onSearch,onSubmit,total,children,chip
         <form className="relative min-w-0 flex-1" role="search" onSubmit={event=>{event.preventDefault();onSubmit();}}>
             <label htmlFor={id} className="sr-only">{searchLabel}</label>
             <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-3 size-4 text-muted-foreground"/>
-            <Input id={id} className="h-10 pl-9 pr-20" placeholder={placeholder} value={search} onChange={event=>onSearch(event.target.value)}/>
-            <div className="absolute right-2 top-0 flex h-10 items-center gap-1"><span role="status" aria-label={'Найдено записей: '+total} className="text-xs tabular-nums text-muted-foreground">{total.toLocaleString('ru-RU')}</span>{search && <Button type="button" variant="ghost" size="icon" aria-label="Очистить поиск" onClick={()=>onSearch('')}><X className="size-4"/></Button>}</div>
+            <Input id={id} className={'h-10 pl-9 '+(showTotal?'pr-20':'pr-10')} placeholder={placeholder} value={search} onChange={event=>onSearch(event.target.value)}/>
+            {(showTotal || search) && <div className="absolute right-2 top-0 flex h-10 items-center gap-1">{showTotal && <span role="status" aria-label={'Найдено записей: '+total} className="text-xs tabular-nums text-muted-foreground">{total.toLocaleString('ru-RU')}</span>}{search && <Button type="button" variant="ghost" size="icon" aria-label="Очистить поиск" onClick={()=>onSearch('')}><X className="size-4"/></Button>}</div>}
         </form>
         {actions && <div className="admin-search-actions flex shrink-0 items-center gap-2">{actions}</div>}
     </section>;

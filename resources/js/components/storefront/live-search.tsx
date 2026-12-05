@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Link, router } from '@inertiajs/react';
 import { ArrowRight, Search, LoaderCircle } from 'lucide-react';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { ProductPlaceholder } from './product-placeholder';
 import { ProductStock } from './product-purchase';
 import type { Product } from '@/types/catalog';
@@ -44,14 +45,11 @@ export function LiveSearch({ catalogUrl }: { catalogUrl: string }) {
         }, 250);
         return () => { clearTimeout(timer); controller.abort(); };
     }, [term, open, catalogUrl]);
-    useEffect(() => {
-        if (active >= 0) document.getElementById(`${id}-${active}`)?.scrollIntoView({ block: 'nearest' });
-    }, [active, id]);
     return <div ref={root} className="storefront-live-search" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}>
         <InputGroup className="storefront-hero-input">
             <InputGroupAddon><Search size={18} aria-hidden="true" /></InputGroupAddon>
             <InputGroupInput name="search" type="search" role="combobox" autoComplete="off" maxLength={200}
-                placeholder="Название, бренд или артикул" aria-label="Поиск по каталогу" aria-expanded={open} aria-controls={open ? id : undefined}
+                placeholder="Поиск" aria-label="Поиск по каталогу" aria-expanded={open} aria-controls={open ? id : undefined}
                 aria-autocomplete="list" aria-activedescendant={open && active >= 0 ? `${id}-${active}` : undefined}
                 value={query} onFocus={() => setFocused(true)}
                 onChange={event => { setQuery(event.target.value); setFocused(true); setItems([]); setActive(-1); setStatus('loading'); }}
@@ -74,8 +72,19 @@ export type SearchSuggestionsProps = {
 
 /** Shared presentation for live search and isolated Storybook states. */
 export function SearchSuggestions({ id, items, total, status, active, term, resultsUrl, onActive, onSelect }: SearchSuggestionsProps) {
+    const viewportRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const viewport = viewportRef.current;
+        const option = active >= 0 ? document.getElementById(`${id}-${active}`) : null;
+        if (!viewport || !option || !viewport.contains(option)) return;
+        const bounds = viewport.getBoundingClientRect();
+        const selected = option.getBoundingClientRect();
+        if (selected.top < bounds.top) viewport.scrollTop += selected.top - bounds.top;
+        else if (selected.bottom > bounds.bottom) viewport.scrollTop += selected.bottom - bounds.bottom;
+    }, [active, id]);
     return <div className="storefront-search-suggestions">
-        <div className="storefront-search-scroll">
+        <ScrollArea className="storefront-search-scroll" viewportRef={viewportRef} viewportProps={{ tabIndex: -1 }}>
+            <div className="storefront-search-scroll-content">
             <div role="status" className="storefront-search-status">{status === 'loading' ? <><LoaderCircle size={14} className="search-spinner" />Ищем товары…</> : status === 'error' ? 'Подсказки недоступны. Откройте полный поиск.' : total ? <><span>Товары</span><span>Найдено: {total.toLocaleString('ru-RU')}</span></> : 'Ничего не найдено'}</div>
             {status === 'ready' && !items.length && <div className="storefront-search-empty"><Search size={24} /><p>Попробуйте название модели, бренд или артикул.</p></div>}
             <div id={id} role="listbox" aria-label="Найденные товары" aria-busy={status === 'loading'}>
@@ -86,7 +95,8 @@ export function SearchSuggestions({ id, items, total, status, active, term, resu
                     <div className="search-result-price"><strong>{item.formattedPrice}</strong><ProductStock value={item.availability} /></div>
                 </Link>)}
             </div>
-        </div>
+            </div>
+        </ScrollArea>
             {(status === 'error' || status === 'ready' && total > 0) && <Link className="storefront-search-all" href={resultsUrl} onClick={() => onSelect()}><span className="storefront-search-all-label">{status === 'error' ? 'Повторить поиск в каталоге' : 'Показать все результаты'}{status === 'ready' && <span className="storefront-search-all-count">{total.toLocaleString('ru-RU')}</span>}</span><ArrowRight size={18} aria-hidden="true" /></Link>}
         </div>;
 }

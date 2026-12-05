@@ -8,6 +8,40 @@ use Tests\TestCase;
 
 class ProductImageDeliveryTest extends TestCase
 {
+    use \Illuminate\Foundation\Testing\RefreshDatabase;
+
+    public function test_assigned_and_uploaded_photo_urls_restore_previews_without_bypassing_access_or_identity(): void
+    {
+        Storage::fake('local');
+        $product = \App\Models\Product::create(['name'=>'Monitor','brand'=>'Test','sku'=>'TEST','is_active'=>true]);
+        $file = str_repeat('b',64).'.png';
+        Storage::disk('local')->makeDirectory('catalog-media-queue/media');
+        Storage::disk('local')->makeDirectory('product-photos');
+        $image = imagecreatetruecolor(64,64);
+        imagefill($image,0,0,imagecolorallocate($image,240,230,220));
+        imagefilledrectangle($image,20,20,40,40,imagecolorallocate($image,30,30,30));
+        $original = Storage::disk('local')->path('catalog-media-queue/media/'.$file);
+        imagepng($image,$original);imagedestroy($image);
+        Storage::disk('local')->put('product-photos/test.png',file_get_contents($original));
+        $hash = hash_file('sha256',$original);
+        \Illuminate\Support\Facades\DB::table('catalog_approved_media')->insert([
+            'product_id'=>$product->id,'task_id'=>0,'user_id'=>null,'origin'=>'automatic',
+            'identity'=>json_encode(['name'=>'Monitor','brand'=>'Test','sku'=>'TEST']),
+            'images'=>json_encode([['file'=>$file]]),'created_at'=>now(),'updated_at'=>now(),
+        ]);
+        $public = '/catalog-approved-image/'.$product->id.'/0';
+        $admin = '/admin/products/'.$product->id.'/assigned-photo/0';
+        $this->assertSame([$public=>'#f0e6dc'],ProductImageDelivery::backgrounds(ProductImageDelivery::previews([$public,$admin])));
+        $this->actingAs(\App\Models\User::factory()->create(['is_admin'=>true]));
+        $this->assertCount(2,ProductImageDelivery::previews([$public,$admin]));
+        $product->update(['photos'=>['product-photos/test.png']]);
+        $uploaded = '/product-photo/'.$product->id.'/0';
+        $this->assertSame([$uploaded=>'#f0e6dc'],ProductImageDelivery::backgrounds(ProductImageDelivery::previews([$uploaded])));
+        $product->update(['sku'=>'CHANGED']);
+        $this->assertSame([],ProductImageDelivery::previews([$public,$admin]));
+        $this->assertSame($hash,hash_file('sha256',$original));
+    }
+
     public function test_jpeg_is_progressive_resized_cached_and_original_is_preserved(): void
     {
         Storage::fake('local');

@@ -18,8 +18,8 @@ tar --exclude='bootstrap/cache/*.php' --exclude='public/storage' --exclude='publ
 printf "<?php\nreturn ['commit' => '%s'];\n" "$sha" > "$stage/config/release.php"
 mkdir -p "$stage/scripts" "$stage/bootstrap/cache"
 cp scripts/deploy-release.sh scripts/rollback-release.sh scripts/release-common.sh "$stage/scripts/"
-cp scripts/catalog_preview.py scripts/supplier_price.py scripts/catalog_automation.py scripts/catalog_photo_task.py \
-    scripts/audit_catalog_photos.py scripts/probe_icecat.py scripts/review_icecat_candidates.py "$stage/scripts/"
+cp scripts/catalog_preview.py scripts/catalog_excel_adapter.py scripts/supplier_price.py scripts/catalog_automation.py scripts/catalog_photo_task.py \
+    scripts/audit_catalog_photos.py scripts/catalog_web_image.py scripts/probe_icecat.py scripts/review_icecat_candidates.py "$stage/scripts/"
 cp deploy/catalog-requirements.txt "$stage/scripts/"
 tar -czf dist/release.tar.gz -C "$stage" .
 (cd dist && sha256sum release.tar.gz > release.tar.gz.sha256)

@@ -1,0 +1,10 @@
+.storefront-order-notice { text-decoration: none; min-width: 0; background: var(--border); color: color-mix(in srgb, var(--foreground) 80%, var(--card)); cursor: pointer; }
+.storefront-order-notice-icon { display: inline-block; width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; }
+.storefront-order-notice > span { min-width: 0; overflow-wrap: anywhere; }
+.storefront-order-notice .storefront-delivery-lead { white-space: normal; }
+.storefront-order-notice:hover, .storefront-order-notice:active { text-decoration: none; }
+@media (hover: hover) {
+    .storefront-order-notice:hover { background: color-mix(in srgb, var(--foreground) 8%, var(--border)); }
+}
+.storefront-order-notice:active { background: color-mix(in srgb, var(--foreground) 8%, var(--border)); }
+.storefront-order-notice:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }

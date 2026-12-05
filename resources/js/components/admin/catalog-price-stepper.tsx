@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { Check } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 export type PriceSection = 'upload' | 'compare' | 'apply' | 'photos' | 'result';
+export type PriceNavigation = {section:PriceSection;notice:string;steps:Record<PriceSection,{enabled:boolean;completed:boolean;reason:string}>};
 const steps: {key: PriceSection; title: string; description: string}[] = [
     {key:'upload',title:'Загрузка',description:'Файл и параметры'},
     {key:'compare',title:'Сравнение',description:'Позиции и изменения'},
@@ -10,7 +11,8 @@ const steps: {key: PriceSection; title: string; description: string}[] = [
     {key:'result',title:'Результат',description:'Итоги и отчёт'},
 ];
 // Compact workflow navigation; keep the current step visible at every width.
-export function CatalogPriceStepper({status,hasSummary,id,section='upload'}: {status?: string;hasSummary:boolean;id?:string;section?:PriceSection}) {
+export function CatalogPriceStepper({navigation:state,id}: {navigation:PriceNavigation;id?:string}) {
+    const section=state.section;
     const navigation = useRef<HTMLElement>(null);
     useEffect(() => {
         const nav = navigation.current;
@@ -27,15 +29,15 @@ export function CatalogPriceStepper({status,hasSummary,id,section='upload'}: {st
         return () => observer.disconnect();
     }, [section]);
     return <nav ref={navigation} className="price-stage-nav" aria-label="Разделы обновления прайса"><ol>{steps.map((step,index)=>{
-        const enabled = !!id && (['upload','compare'].includes(step.key) || (['apply','photos'].includes(step.key) && hasSummary) || status==='completed');
+        const {enabled,reason,completed:done}=state.steps[step.key];
         const active = section === step.key;
         // Only persisted workflow results count as completed, not merely visited tabs.
-        const completed = !active && ((step.key === 'upload' && hasSummary) || (['compare','apply'].includes(step.key) && status === 'completed'));
+        const completed = !active && done;
         const content = <>
             <span className="price-stage-header"><span className="price-stage-number" aria-hidden="true">{completed ? <Check className="size-3"/> : index+1}</span>{index < steps.length-1 && <span className="price-stage-connector" aria-hidden="true"/>}</span>
             <span className="price-stage-content"><span className="price-stage-title">{step.title}</span><span className="price-stage-description">{step.description}</span></span>
             {completed && <span className="sr-only">Завершено</span>}
         </>;
-        return <li key={step.key} data-active={active} data-completed={completed} data-disabled={!enabled && !active}>{enabled ? <Link aria-current={active ? 'step' : undefined} href={`/admin/catalog-prices/${id}?section=${step.key}`}>{content}</Link> : <span className="price-stage-label" aria-current={active ? 'step' : undefined} aria-disabled={!active || undefined}>{content}</span>}</li>;
+        return <li key={step.key} data-active={active} data-completed={completed} data-disabled={!enabled && !active}>{enabled && id ? <Link aria-current={active ? 'step' : undefined} href={`/admin/catalog-prices/${id}?section=${step.key}`}>{content}</Link> : <span className="price-stage-label" title={reason || undefined} aria-current={active ? 'step' : undefined} aria-disabled={!enabled || undefined} aria-label={!enabled ? `${step.title}. ${reason}` : undefined}>{content}</span>}</li>;
     })}</ol></nav>;
 }

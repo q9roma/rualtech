@@ -55,6 +55,7 @@ Route::middleware(\App\Http\Middleware\RequireCustomerStorefront::class)->group(
 
 // Главная страница
 Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/about', \App\Http\Controllers\Frontend\AboutController::class)->name('about');
 
 // Индексация (robots / sitemap — до catch-all страниц)
 Route::get('/robots.txt', [SitemapController::class, 'robots'])->name('robots');

@@ -47,4 +47,24 @@ class SupplierPriceTests(unittest.TestCase):
         for headers in [supplier.HEADERS[:-1],supplier.HEADERS[:-1]+[supplier.HEADERS[0]],supplier.HEADERS[:-1]+['Unknown']]:
             with self.assertRaises(ValueError): supplier.header_order(headers)
 
+    def test_reduced_export_reordered_headers_and_stock(self):
+        values = {h: 0 for h in supplier.HEADERS_25}
+        values.update({'Номенклатура':'Ноутбук HP', 'Артикул':'HP-1', 'Бренд':'HP',
+                       'Предоплата, Цена с НДС':1250, 'Ожидается':7,
+                       supplier.HEADERS[11]:2, supplier.HEADERS[13]:3,
+                       supplier.HEADERS[15]:100, supplier.HEADERS[16]:50})
+        headers = list(reversed(supplier.HEADERS_25))
+        sheet = SimpleNamespace(max_row=2, max_column=25, title='Test',
+            iter_rows=lambda **kw: iter([headers, [values[h] for h in headers]]))
+        book = SimpleNamespace(worksheets=[sheet], active=sheet, close=lambda:None)
+        with patch('openpyxl.load_workbook', return_value=book): rows, _, _ = base.load_rows('unused.xlsx')
+        row = rows[0]
+        self.assertEqual(row['source_profile'], 'supplier-price-25')
+        self.assertEqual(row['stock'], ['5','5','7'])
+        self.assertEqual(row['price'], '1250.00')
+        self.assertEqual(row['supplier_data'][supplier.HEADERS[15]], 100)
+        self.assertEqual(row['errors'], [])
+        self.assertFalse(supplier.is_reduced(headers[:-1]+[headers[0]]))
+        self.assertFalse(supplier.is_reduced(headers[:-1]+['Unknown']))
+
 if __name__ == '__main__': unittest.main()

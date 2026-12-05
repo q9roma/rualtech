@@ -1,0 +1,5 @@
+/* Served by Laravel in both Vite dev and built modes, like the font preloads.
+   Keep these URLs out of Vite CSS: its dev origin does not serve public fonts. */
+@font-face { font-family: Geist; font-style: normal; font-weight: 400; font-display: swap; src: url('../fonts/geist/regular.ttf') format('truetype'); }
+@font-face { font-family: Geist; font-style: normal; font-weight: 500; font-display: swap; src: url('../fonts/geist/medium.ttf') format('truetype'); }
+@font-face { font-family: Geist; font-style: normal; font-weight: 600; font-display: swap; src: url('../fonts/geist/semibold.ttf') format('truetype'); }

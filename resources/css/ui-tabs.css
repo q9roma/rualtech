@@ -1,0 +1,39 @@
+/* Shared line variant follows the existing admin-underline-tabs pattern. */
+[data-slot='tabs-list'][data-variant='line'] {
+    display:flex;
+    box-sizing:border-box;
+    width:100%;
+    height:auto;
+    min-height:var(--admin-control-height,36px);
+    justify-content:flex-start;
+    gap:var(--admin-space-section,24px);
+    padding:0 16px;
+    border:0;
+    border-bottom:1px solid var(--border);
+    border-radius:0;
+    background:transparent;
+    box-shadow:none;
+    overflow-x:auto;
+    scrollbar-width:thin;
+}
+[data-slot='tabs-list'][data-variant='line'] [data-slot='tabs-trigger'] {
+    flex:none;
+    box-sizing:border-box;
+    min-height:var(--admin-control-height,36px);
+    height:auto;
+    margin-bottom:-1px;
+    padding:6px 12px;
+    gap:8px;
+    border:0;
+    border-bottom:2px solid transparent;
+    border-radius:0;
+    background:transparent;
+    box-shadow:none;
+    font-size:var(--admin-text-body,14px);
+    line-height:20px;
+    color:var(--muted-foreground);
+}
+[data-slot='tabs-list'][data-variant='line'] [data-slot='tabs-trigger'][data-state='active'] { color:var(--foreground); border-bottom-color:var(--foreground); }
+[data-slot='tabs-list'][data-variant='line'] [data-slot='tabs-trigger']:not(:disabled):hover { color:var(--foreground); }
+[data-slot='tabs-list'][data-variant='line'] [data-slot='tabs-trigger']:focus-visible { outline:2px solid var(--ring); outline-offset:-2px; box-shadow:none; }
+[data-slot='tabs-list'][data-variant='line'] [data-slot='tabs-trigger']:active { transform:none; }

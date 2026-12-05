@@ -22,14 +22,14 @@ import { PhotoUpload } from '@/components/admin/photo-upload';
 import { Card, CardContent } from '@/components/ui/card';
 
 type Photo = { url: string; source: string; width: number; height: number; flags: string[]; matchesCount?:number };
-type Task = { assignment?:{label:string;at:string|null}|null; reviewToken:string; id: number; productId: number; name: string; sku: string; brand: string; status: string; attempts: number; updatedAt: string; nextAttempt: string | null; leaseUntil: string | null; error: string | null; reason: string | null; ean: string; eanConflict: boolean; identity: {verdict: string; brand: string; mpn: string; gtins: string[]} | null; sources: {source: string; status: string}[]; errors: string[]; images: Photo[] };
-export type PhotoQueueProps = { tasks: {data: Task[]; total: number; current_page: number; last_page: number; prev_page_url: string | null; next_page_url: string | null}; counts: Record<string, number>; total: number; completed: number; categories?: {id:number;name:string;parentId:number|null}[]; filters: {search: string; status: string; category?:string; subcategory?:string}; lastRun: string | null };
+export type Task = { assigned?:boolean;assignedImages?:Photo[];existingImages?:Photo[];hasExistingPhotos?:boolean; assignment?:{label:string;at:string|null}|null; reviewToken:string; id: number; productId: number; name: string; sku: string; brand: string; status: string; attempts: number; updatedAt: string; nextAttempt: string | null; leaseUntil: string | null; error: string | null; reason: string | null; ean: string; eanConflict: boolean; identity: {verdict: string; brand: string; mpn: string; gtins: string[]} | null; sources: {source: string; status: string}[]; errors: string[]; images: Photo[] };
+export type PhotoQueueProps = { assigned?:number;existing?:number;assignedImageCount?:number; uploadId?:string; tasks: {data: Task[]; total: number; current_page: number; last_page: number; prev_page_url: string | null; next_page_url: string | null}; counts: Record<string, number>; total: number; completed: number; categories?: {id:number;name:string;parentId:number|null}[]; filters: {search: string; status: string; category?:string; subcategory?:string}; lastRun: string | null };
 
 export default function PhotoQueue(props: PhotoQueueProps) {
     const [refreshing,setRefreshing]=useState(false);
     return <AdminLayout title="Фотографии каталога" actions={<Button variant="outline" disabled={refreshing} onClick={()=>{setRefreshing(true);router.reload({onFinish:()=>setRefreshing(false)});}}>{refreshing ? 'Обновляем…' : 'Обновить список'}</Button>}><PhotoQueueContent {...props}/></AdminLayout>;
 }
-const states: Record<string,string> = {queued:'В очереди',processing:'Обрабатывается',preserved:'Назначены',ready:'Найдены',review:'Требуется проверка',not_found:'Не найдено',restricted:'Доступ ограничен',retry:'Повторная попытка',failed:'Ошибка',rejected:'Фото отклонено',superseded:'Заменено новым заданием'};
+const states: Record<string,string> = {not_started:'Не запускался',queued:'В очереди',processing:'Обрабатывается',preserved:'Сохранён результат',ready:'Готовы к назначению',review:'Требуется проверка',not_found:'Не найдено',restricted:'Доступ ограничен',retry:'Повторная попытка',failed:'Ошибка',rejected:'Фото отклонено',superseded:'Заменено новым заданием'};
 const statusBadgeClasses: Record<string,string> = {
     ready: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
     preserved: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
@@ -43,8 +43,9 @@ const statusBadgeClasses: Record<string,string> = {
 const flags: Record<string,string> = {small:'Недостаточное разрешение',blank:'Пустое изображение',shared_across_models:'Этот же файл используется у нескольких моделей — проверьте соответствие товара'};
 const sourceStates: Record<string,string> = {...states, matched:'Точное совпадение',missing:'Совпадение не найдено',no_photo:'Нет ссылки на фото',candidate:'Найден товар в источнике',identity_review:'Проверить идентификаторы',ean_conflict_or_missing:'EAN отсутствует или не совпадает',ambiguous:'Несколько совпадений'};
 const reason = (task: Task) => {
+    if (task.status==='not_started') return 'Поиск для этого товара в этой сессии ещё не запускался.';
     if (task.status==='rejected') return 'Фото отклонено. Товар можно публиковать без него, если данные заполнены.';
-    if (task.status==='ready') return 'Фото проверено. Назначается автоматически.';
+    if (task.status==='ready') return 'Кандидат проверен и ожидает назначения. Это ещё не сохранённое фото.';
     if (task.status==='review') return null;
     return ({rejected:'Фото отклонено. Товар можно публиковать без него, если данные заполнены.',preserved:'Уже выбранные фотографии сохранены, повторная загрузка не нужна.',queued:'Ожидает фоновой обработки.',processing:'Проверяем источники и изображения.',ready:'Фото найдено и технически проверено. На витрину не назначено.',not_found:'В проверенных источниках подходящее фото не найдено.',restricted:'Источник ограничивает доступ. Это не означает отсутствие товара.',retry:'Временная ошибка. Повтор запланирован автоматически.',failed:'Попытки исчерпаны; требуется разбор ошибки.',review:'Нужно проверить соответствие товара или качество фото.',superseded:'Идентификаторы товара изменились либо он отсутствует в актуальном прайсе.'} as Record<string,string>)[task.status];
 };
@@ -82,7 +83,7 @@ function PhotoPreview({image,task,index=0,cover=false}:{image:Photo;task:Task;in
     </Dialog>;
 }
 
-function ReviewPhoto({task,onUpdated}:{task:Task;onUpdated:(update:Pick<Task,'images'|'reviewToken'|'updatedAt'|'status'>)=>void}) {
+export function ReviewPhoto({task,onUpdated}:{task:Task;onUpdated:(update:Pick<Task,'images'|'reviewToken'|'updatedAt'|'status'>)=>void}) {
 
     const [processing,setProcessing]=useState(false);
 
@@ -158,14 +159,17 @@ function ReviewPhoto({task,onUpdated}:{task:Task;onUpdated:(update:Pick<Task,'im
     </div>;
 }
 
-export function PhotoQueueContent({tasks,counts:initialCounts,total:initialTotal,completed:initialCompleted,filters,categories=[],lastRun:initialLastRun,baseUrl="/admin/catalog-photo-queue",embedded=false}: PhotoQueueProps & {baseUrl?: string; embedded?: boolean}) {
+export function PhotoQueueContent(props: PhotoQueueProps & {baseUrl?: string; embedded?: boolean}) {
+    return <PhotoQueueSession key={props.uploadId || props.baseUrl || 'all'} {...props}/>;
+}
+function PhotoQueueSession({assigned:initialAssigned,existing:initialExisting,assignedImageCount:initialImageCount,uploadId,tasks,counts:initialCounts,total:initialTotal,completed:initialCompleted,filters,categories=[],lastRun:initialLastRun,baseUrl="/admin/catalog-photo-queue",embedded=false}: PhotoQueueProps & {baseUrl?: string; embedded?: boolean}) {
     const [expanded,setExpanded]=useState<number|null>(null);
     const [search,setSearch]=useState(filters.search);
     const submittedSearch=useRef(filters.search);
     const [status,setStatus]=useState(filters.status);
-    const [live,setLive]=useState({counts:initialCounts,total:initialTotal,completed:initialCompleted,lastRun:initialLastRun});
-    const {counts,total,completed,lastRun}=live;
-    useEffect(()=>{setLive({counts:initialCounts,total:initialTotal,completed:initialCompleted,lastRun:initialLastRun});},[initialCounts,initialTotal,initialCompleted,initialLastRun]);
+    const [live,setLive]=useState({assigned:initialAssigned,existing:initialExisting,assignedImageCount:initialImageCount,counts:initialCounts,total:initialTotal,completed:initialCompleted,lastRun:initialLastRun});
+    const {counts,total,completed,lastRun,assigned,existing,assignedImageCount}=live;
+    useEffect(()=>{setLive({assigned:initialAssigned,existing:initialExisting,assignedImageCount:initialImageCount,counts:initialCounts,total:initialTotal,completed:initialCompleted,lastRun:initialLastRun});},[initialCounts,initialTotal,initialCompleted,initialLastRun,initialAssigned,initialExisting,initialImageCount]);
     useEffect(()=>{
         const controller=new AbortController();
         let inFlight=false;
@@ -173,7 +177,7 @@ export function PhotoQueueContent({tasks,counts:initialCounts,total:initialTotal
             if(document.hidden || inFlight) return;
             inFlight=true;
             try {
-                const {data}=await axios.get('/admin/catalog-photo-queue/progress',{params:{upload:embedded ? baseUrl.split('/').pop() : undefined,category:filters.category || '',subcategory:filters.subcategory || ''},signal:controller.signal,timeout:10000});
+                const {data}=await axios.get('/admin/catalog-photo-queue/progress',{params:{upload:uploadId??(embedded ? baseUrl.split('/').pop() : undefined),search:filters.search,category:filters.category || '',subcategory:filters.subcategory || ''},signal:controller.signal,timeout:10000});
                 if(!controller.signal.aborted) setLive(data);
             } catch { /* Keep the last confirmed counts; the next poll retries. */ }
             finally {inFlight=false;}
@@ -181,19 +185,20 @@ export function PhotoQueueContent({tasks,counts:initialCounts,total:initialTotal
         const timer=setInterval(refresh,3000);
         document.addEventListener('visibilitychange',refresh);
         return ()=>{clearInterval(timer);controller.abort();document.removeEventListener('visibilitychange',refresh);};
-    },[embedded,baseUrl,filters.category,filters.subcategory]);
+    },[uploadId,embedded,baseUrl,filters.category,filters.subcategory,filters.search,initialCounts]);
     useEffect(()=>{submittedSearch.current=filters.search;setSearch(filters.search);setStatus(filters.status);},[filters.search,filters.status]);
     const rowCounts=useRef(JSON.stringify(initialCounts));
     const liveCounts=JSON.stringify(counts);
     useEffect(()=>{
-        if(tasks.current_page>1 || expanded!==null || rowCounts.current===liveCounts) return;
+        if(expanded!==null || rowCounts.current===liveCounts) return;
         const timer=setTimeout(()=>{
             rowCounts.current=liveCounts;
-            router.reload({only:embedded ? ['photoQueue'] : ['tasks']});
+            router.get(baseUrl,{search:filters.search,status:filters.status,category:filters.category || '',subcategory:filters.subcategory || '',page:1,...(embedded?{section:'photos'}:{}),...(uploadId?{upload:uploadId}:{})},
+                {only:embedded ? ['photoQueue'] : ['tasks'],preserveState:true,preserveScroll:true,replace:true});
         },1000);
         return ()=>clearTimeout(timer);
-    },[liveCounts,embedded,tasks.current_page,expanded]);
-    const key=`${baseUrl}:${filters.status}:${filters.search}:${filters.category}:${filters.subcategory}`;
+    },[liveCounts,embedded,tasks.current_page,expanded,baseUrl,uploadId,filters.search,filters.status,filters.category,filters.subcategory]);
+    const key=`${uploadId}:${baseUrl}:${filters.status}:${filters.search}:${filters.category}:${filters.subcategory}`;
     const [loaded,setLoaded]=useState<{key:string;rows:Task[]}>({key,rows:tasks.data});
     const [loading,setLoading]=useState(false);
 
@@ -202,19 +207,21 @@ export function PhotoQueueContent({tasks,counts:initialCounts,total:initialTotal
     const pending=useRef(false);
     useEffect(()=>{setLoaded(previous=>({key,rows:previous.key!==key || tasks.current_page===1 ? tasks.data : [...previous.rows.map(old=>tasks.data.find(item=>item.id===old.id) || old),...tasks.data.filter(item=>!previous.rows.some(old=>old.id===item.id))]}));},[tasks.data,tasks.current_page,key]);
     const rows=loaded.key===key ? loaded.rows : tasks.data;
-    const filter=(nextStatus=status,nextSearch=search,category=filters.category || '',subcategory=filters.subcategory || '')=>{submittedSearch.current=nextSearch;setStatus(nextStatus);setSearch(nextSearch);router.get(baseUrl,{search:nextSearch,status:nextStatus,category,subcategory,...(embedded ? {section:'photos'} : {})},{preserveState:true,preserveScroll:true,replace:true});};
+    const filter=(nextStatus=status,nextSearch=search,category=filters.category || '',subcategory=filters.subcategory || '')=>{submittedSearch.current=nextSearch;setStatus(nextStatus);setSearch(nextSearch);router.get(baseUrl,{search:nextSearch,status:nextStatus,category,subcategory,...(embedded ? {section:'photos'} : {}),...(uploadId?{upload:uploadId}:{})},{preserveState:true,preserveScroll:true,replace:true});};
     useEffect(()=>{if(search===filters.search || search===submittedSearch.current) return;const timer=setTimeout(()=>filter(status,search),400);return ()=>clearTimeout(timer);},[search,status,filters.search,filters.category,filters.subcategory,baseUrl,embedded]);
     const loadMore=()=>{if(!tasks.next_page_url || pending.current) return;pending.current=true;setLoading(true);setLoadError(false);router.get(tasks.next_page_url,{}, {only:embedded ? ['photoQueue'] : ['tasks'],preserveState:true,preserveScroll:true,replace:true,onError:()=>setLoadError(true),onFinish:()=>{pending.current=false;setLoading(false);}});};
     useEffect(()=>{const element=sentinel.current;if(!element || !tasks.next_page_url || loading || loadError) return;const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)) loadMore();},{root:element.closest('[data-slot="scroll-area-viewport"]'),rootMargin:'200px'});observer.observe(element);return ()=>observer.disconnect();},[tasks.next_page_url,loading,loadError,key]);
     const waiting=(counts.queued || 0)+(counts.processing || 0)+(counts.retry || 0);
+    const started=total-(counts.not_started || 0);
     const recentlyRan=!!lastRun && Date.now()-Date.parse(lastRun)<180000;
     return <section aria-label="Работа с фотографиями" className="space-y-4">
         {total>0 && <div className="admin-surface space-y-2" role="status" aria-live="polite">
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                <span className="flex items-center gap-2 font-medium">{!!counts.processing && <LoaderCircle className="size-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true"/>}{counts.processing ? 'Ищем фотографии' : waiting ? recentlyRan ? (counts.queued ? 'Поиск запущен' : 'Ожидаем повторной попытки') : 'Поиск ожидает запуска обработчика' : 'Поиск завершён'}</span>
-                <span className="text-muted-foreground tabular-nums">Обработано {completed.toLocaleString('ru-RU')} из {total.toLocaleString('ru-RU')}</span>
+                <span className="flex items-center gap-2 font-medium">{!!counts.processing && <LoaderCircle className="size-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true"/>}{counts.processing ? 'Ищем фотографии' : waiting ? recentlyRan ? (counts.queued ? 'Поиск запущен' : 'Ожидаем повторной попытки') : 'Поиск ожидает запуска обработчика' : !started ? 'Поиск ещё не запускался' : 'Текущий проход завершён'}</span>
+                <span className="text-muted-foreground tabular-nums">Обработано {completed.toLocaleString('ru-RU')} из {started.toLocaleString('ru-RU')} {uploadId || embedded ? 'выбранных товаров' : 'заданий'}</span>
             </div>
-            <Progress data-active={waiting>0 && (!!counts.processing || recentlyRan)} value={total ? completed/total*100 : 0} aria-label="Прогресс поиска фотографий" className="photo-search-progress h-1.5 [&_[data-slot=progress-indicator]]:transition-transform [&_[data-slot=progress-indicator]]:duration-700 [&_[data-slot=progress-indicator]]:ease-out motion-reduce:[&_[data-slot=progress-indicator]]:transition-none"/>
+            <Progress data-active={waiting>0 && (!!counts.processing || recentlyRan)} value={started ? completed/started*100 : 0} aria-label="Прогресс обработки выбранных товаров" className="photo-search-progress h-1.5 [&_[data-slot=progress-indicator]]:transition-transform [&_[data-slot=progress-indicator]]:duration-700 [&_[data-slot=progress-indicator]]:ease-out motion-reduce:[&_[data-slot=progress-indicator]]:transition-none"/>
+            {!!counts.not_started&&<p className="text-sm text-muted-foreground">Доступно в прайсе: {total} товаров. Ещё не выбраны для обработки: {counts.not_started}.</p>}
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                 <button type="button" className="hover:text-foreground hover:underline" onClick={()=>filter('queued')}>В очереди: {counts.queued || 0}</button>
                 <button type="button" className="hover:text-foreground hover:underline" onClick={()=>filter('processing')}>В работе: {counts.processing || 0}</button>
@@ -223,13 +230,16 @@ export function PhotoQueueContent({tasks,counts:initialCounts,total:initialTotal
             </div>
         </div>}
         <div className="admin-surface space-y-4">
+        {assigned!==undefined&&<p className="text-sm">Назначены в этой сессии: {assigned} товаров ({assignedImageCount??0} изображений). Существующие фото: {existing??0} товаров.</p>}
+        <p className="text-sm text-muted-foreground">{uploadId || embedded ? 'Счётчики относятся только к этому прайсу: один товар — одно состояние. Сохранённые ранее фото не являются новыми находками.' : 'Общая очередь считает задания всех сессий. Один товар может участвовать в нескольких заданиях.'}</p>
         <CatalogToolbar filter={<PhotoCatalogFilter categories={categories} category={filters.category || ''} subcategory={filters.subcategory || ''} onChange={(category,subcategory)=>filter(status,search,category,subcategory)}/>} search={search} onSearch={setSearch} onSubmit={()=>filter()} total={tasks.total} onReset={()=>filter('','','','')}/>
         <div className="space-y-2">
         <nav aria-label="Товары по состоянию фото" className="admin-quick-filters flex flex-wrap gap-2">
             {[
                 {value:'',label:'Все',count:total},
-                {value:'preserved',label:'Назначены',count:counts.preserved || 0},
-                {value:'ready',label:'Найдены',count:counts.ready || 0},
+                {value:'not_started',label:'Не запускался',count:counts.not_started || 0},
+                {value:'preserved',label:'Сохранён результат',count:counts.preserved || 0},
+                {value:'ready',label:'Готовы к назначению',count:counts.ready || 0},
                 {value:'review',label:'Проверить',count:counts.review || 0},
                 {value:'not_found',label:'Не найдены',count:counts.not_found || 0},
                 {value:'failed',label:'Ошибки',count:(counts.failed || 0)+(counts.restricted || 0)},
@@ -248,7 +258,7 @@ export function PhotoQueueContent({tasks,counts:initialCounts,total:initialTotal
             <TableBody>{rows.map(task=><Fragment key={task.id}>
                 <TableRow>
                     <TableCell className="whitespace-normal py-4"><div className="flex items-center gap-4">{task.images[0] ? <PhotoPreview image={task.images[0]} task={task} cover/> : <div className="admin-product-cover photo-queue-cover" style={{width:96,height:96}} aria-label="Фото отсутствует"><ProductImagePlaceholder/></div>}<div className="min-w-0"><Link href={'/admin/products/'+task.productId+'/edit'} className="line-clamp-2 break-words font-medium leading-5 hover:underline" title={task.name}>{task.name}</Link><p className="mt-1 break-words text-xs leading-4 text-muted-foreground">{task.sku || 'Артикул не указан'}</p></div></div></TableCell>
-                    <TableCell className="whitespace-normal py-4 text-sm leading-5"><Badge variant="secondary" className={`max-w-full whitespace-normal text-left ${statusBadgeClasses[task.status] || ''}`}>{states[task.status] || task.status}</Badge></TableCell>
+                    <TableCell className="whitespace-normal py-4 text-sm leading-5"><Badge variant="secondary" className={`max-w-full whitespace-normal text-left ${statusBadgeClasses[task.status] || ''}`}>{states[task.status] || task.status}</Badge>{task.assigned&&<p className="mt-1 text-xs text-muted-foreground">Назначены в этой сессии</p>}{task.hasExistingPhotos&&<p className="mt-1 text-xs text-muted-foreground">Фото есть в каталоге; не новая находка</p>}</TableCell>
                     <TableCell className="py-4"><Button variant="outline" className="min-w-24" aria-expanded={expanded===task.id} aria-controls={'photo-details-'+task.id} onClick={()=>setExpanded(expanded===task.id ? null : task.id)}>Подробнее<ChevronDown aria-hidden="true" className={expanded===task.id ? 'size-4 shrink-0 rotate-180' : 'size-4 shrink-0'}/></Button></TableCell>
                 </TableRow>
                 {expanded===task.id && <TableRow className="hover:bg-transparent"><TableCell colSpan={3} className="whitespace-normal px-4 pb-5 pt-3"><div id={'photo-details-'+task.id} className="space-y-4">

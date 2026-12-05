@@ -209,11 +209,11 @@ class CatalogPriceUploadTest extends TestCase
         Storage::disk('local')->put($upload->directory().'/report.json',json_encode($rows));
         $this->get('/admin/catalog-prices/'.$upload->id.'?section=compare&compare_page=3')->assertOk()->assertInertia(fn(Assert $p)=>$p->where('comparison.total',125)->where('comparison.page',3)->has('details',25));
         $this->get('/admin/catalog-prices/'.$upload->id.'?section=compare&compare_search=SKU-125')->assertInertia(fn(Assert $p)=>$p->where('comparison.total',1)->where('details.0.sku','SKU-125'));
-        $this->get('/admin/catalog-prices/'.$upload->id.'?section=photos')->assertInertia(fn(Assert $p)=>$p->where('photoQueue.total',0));
+        $this->get('/admin/catalog-prices/'.$upload->id.'?section=photos')->assertInertia(fn(Assert $p)=>$p->where('section','compare')->where('navigation.steps.photos.enabled',false)->where('photoQueue',null));
         $this->assertSame('ready',$upload->fresh()->status); Queue::assertNothingPushed();
     }
 
-    public function test_workspace_photos_are_scoped_by_price_identity_not_task_upload(): void
+    public function test_workspace_photos_require_both_current_import_and_price_identity(): void
     {
         $this->staff(); $row=$this->row(); $upload=$this->ready([$row]);
         $upload->update(['status'=>'completed','source_profile'=>'altech-price']);
@@ -221,6 +221,8 @@ class CatalogPriceUploadTest extends TestCase
         $outside=Product::create(['name'=>'Outside','sku'=>'OTHER','is_active'=>false]);
         DB::table('catalog_source_products')->insert(['source'=>'altech-price','identity_hash'=>CatalogDraftImport::identity($row['brand'],$row['sku'],$row['name']),'product_id'=>$included->id,'created_at'=>now(),'updated_at'=>now()]);
         foreach([$included,$outside] as $product) DB::table('catalog_photo_tasks')->insert(['product_id'=>$product->id,'identity_hash'=>hash('sha256',(string)$product->id),'upload_id'=>'older-upload','payload'=>json_encode(['name'=>$product->name,'sku'=>$product->sku]),'status'=>'preserved','created_at'=>now(),'updated_at'=>now()]);
+        $this->get('/admin/catalog-prices/'.$upload->id.'?section=photos')->assertOk()->assertInertia(fn(Assert $p)=>$p->where('photoQueue.total',1)->where('photoQueue.counts.not_started',1)->where('photoQueue.completed',0)->where('photoQueue.tasks.data.0.status','not_started'));
+        foreach([$included,$outside] as $product) DB::table('catalog_photo_tasks')->insert(['product_id'=>$product->id,'identity_hash'=>hash('sha256','current:'.$product->id),'upload_id'=>$upload->id,'payload'=>json_encode(['name'=>$product->name,'sku'=>$product->sku]),'status'=>'queued','created_at'=>now(),'updated_at'=>now()]);
         $this->get('/admin/catalog-prices/'.$upload->id.'?section=photos')->assertOk()->assertInertia(fn(Assert $p)=>$p->where('photoQueue.total',1)->where('photoQueue.tasks.data.0.productId',$included->id));
         $this->get('/admin/catalog-prices/'.$upload->id.'?section=photos&search=Outside')->assertInertia(fn(Assert $p)=>$p->where('photoQueue.tasks.total',0));
         $this->assertFalse($included->fresh()->is_active);
@@ -251,8 +253,15 @@ class CatalogPriceUploadTest extends TestCase
         foreach (['products', 'product_categories', 'catalog_import_mappings', 'catalog_import_batches', 'catalog_import_rows', 'catalog_source_products'] as $table) $this->assertDatabaseCount($table, 0);
         $this->assertSame(1, $upload->summary['created_drafts']);
         $this->get('/admin/catalog-prices/'.$upload->id)->assertOk();
-        $this->post('/admin/catalog-prices/'.$upload->id.'/run')->assertRedirect();
-        $this->post('/admin/catalog-prices/'.$upload->id.'/run')->assertConflict();
+        $url='/admin/catalog-prices/'.$upload->id.'/run';
+        $this->post($url)->assertSessionHasErrors('preview_token');
+        $this->post($url,['preview_token'=>str_repeat('0',64)])->assertSessionHasErrors('preview_token');
+        $this->assertSame('ready',$upload->fresh()->status);
+        Queue::assertNothingPushed();
+        $token=\App\Admin\CatalogPriceSafety::inspect($upload->fresh(),[$this->row()])['token'];
+        $this->post($url,['preview_token'=>$token])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertNull($upload->fresh()->safety_ack);
+        $this->post($url,['preview_token'=>$token])->assertConflict();
         $workflow = app(CatalogPriceWorkflow::class);
         $workflow->apply($upload);
         $this->assertSame('completed', $upload->fresh()->status);
@@ -262,6 +271,21 @@ class CatalogPriceUploadTest extends TestCase
         $this->assertDatabaseCount('catalog_import_batches', 1);
         $this->get('/admin/catalog-prices/'.$upload->id.'/report')->assertOk()->assertDownload('price-report.csv');
     }
+    public function test_old_price_has_no_calendar_warning_and_applies_with_preview_version(): void
+    {
+        Queue::fake(); $this->staff();
+        $upload=$this->ready([$this->row()]);
+        $upload->update(['price_date'=>today()->subDays(5)->toDateString()]);
+        $safety=\App\Admin\CatalogPriceSafety::inspect($upload->fresh(),[$this->row()]);
+        $this->assertSame([],$safety['warnings']);
+        $this->assertSame([],$safety['blocked']);
+        $this->post('/admin/catalog-prices/'.$upload->id.'/run',['preview_token'=>$safety['token']])->assertSessionHasNoErrors();
+        $this->assertSame('applying',$upload->fresh()->status);
+        $this->assertNull($upload->fresh()->safety_ack);
+        app(CatalogPriceWorkflow::class)->apply($upload);
+        $this->assertSame('completed',$upload->fresh()->status);
+    }
+
     public function test_missing_product_loses_stock_only_and_return_restores_it(): void
     {
         $this->staff();
@@ -279,8 +303,39 @@ class CatalogPriceUploadTest extends TestCase
         $this->assertTrue($product->is_active);
         $this->assertSame($category,$product->catalog_category_id);
         $this->assertFalse(\App\Commerce\ProductBridge::inStock($product));
+        $csv=$this->get('/admin/catalog-prices/'.$upload->id.'/report')->assertOk()->streamedContent();
+        $this->assertStringContainsString('Остатки обнулены: отсутствует в прайсе',$csv);
         app(CatalogDraftImport::class)->run([$row],'altech-price',hash('sha256','return'),'test',true);
         $this->assertSame('>50',$product->fresh()->availability);
+    }
+
+    public function test_catalog_impact_counts_unique_published_products_including_missing_stock(): void
+    {
+        $this->staff();
+        $row=$this->row();
+        $seed=[$row,[...$row,'row'=>3,'sku'=>'MISSING-A','name'=>'Ноутбук A'],[...$row,'row'=>4,'sku'=>'MISSING-B','name'=>'Ноутбук B']];
+        app(CatalogDraftImport::class)->run($seed,'altech-price',hash('sha256','impact-seed'),'test');
+        Product::query()->update(['is_active'=>true]);
+        $preview=app(CatalogPriceWorkflow::class)->preview([[...$row,'price'=>'200']],hash('sha256','impact-preview'));
+        $this->assertSame(1,$preview['summary']['updated']);
+        $this->assertSame(2,$preview['summary']['stock_cleared_missing']);
+        $this->assertSame(3,$preview['summary']['storefront_changed']);
+        Product::where('sku','MISSING-B')->update(['is_active'=>false]);
+        $preview=app(CatalogPriceWorkflow::class)->preview([[...$row,'price'=>'200']],hash('sha256','impact-preview'));
+        $this->assertSame(1,$preview['summary']['updated']);
+        $this->assertSame(2,$preview['summary']['stock_cleared_missing']);
+        $this->assertSame(2,$preview['summary']['storefront_changed']);
+    }
+
+    public function test_all_comparison_counter_uses_the_same_category_as_the_rows(): void
+    {
+        $this->staff();
+        $rows=[$this->row(),[...$this->row(),'row'=>3,'sku'=>'SECOND','name'=>'Second product']];
+        app(CatalogDraftImport::class)->run($rows,'altech-price',hash('sha256','seed-scope'),'test');
+        Product::where('sku','SECOND')->update(['catalog_category_id'=>null]);
+        $upload=$this->ready($rows);$upload->update(['source_profile'=>'altech-price']);
+        $this->get('/admin/catalog-prices/'.$upload->id.'?section=compare&category=0')->assertOk()
+            ->assertInertia(fn(Assert $p)=>$p->where('comparison.total',1)->where('comparison.quickCounts.all',1)->where('comparison.quickCounts.existing_untouched',1)->has('details',1));
     }
 
     public function test_stale_preview_cannot_overwrite_newer_edits(): void

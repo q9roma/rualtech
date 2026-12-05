@@ -13,9 +13,10 @@ export default defineConfig({
     plugins: [
         inertiaDevSsr(),
         laravel({
-            input: ['resources/css/app.css', 'resources/css/storefront-entry.css', 'resources/js/app.js', 'resources/js/storefront.tsx', 'resources/js/admin.tsx'],
+            input: ['resources/css/app.css', 'resources/css/storefront-entry.css', 'resources/css/admin.css', 'resources/js/app.js', 'resources/js/storefront.tsx', 'resources/js/admin.tsx'],
             ssr: 'resources/js/ssr.tsx',
-            refresh: ['resources/views/**', 'routes/**', 'app/Http/**', 'app/Support/**'],
+            // PHP changes are picked up by the next request; reloading discards an in-flight File.
+            refresh: ['resources/views/**', 'routes/**'],
         }),
         tailwindcss(),
         react(),

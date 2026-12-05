@@ -14,7 +14,7 @@ class ServiceController extends Controller
         if (config('storefront.inertia')) {
             return \Inertia\Inertia::render('services/directions', [
                 'title' => 'Услуги и направления',
-                'description' => 'Подбор оборудования и программного обеспечения для бизнеса. Выберите задачу, изучите подходящие товары и отправьте запрос.',
+                'description' => 'Подберём оборудование и программное обеспечение под задачи вашего бизнеса. Выберите направление, изучите подходящие товары и отправьте запрос.',
                 'canonicalUrl' => route('services.index'),
                 'directions' => \App\Support\ServiceDirections::cards(),
             ]);

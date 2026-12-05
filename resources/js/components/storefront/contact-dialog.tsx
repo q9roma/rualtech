@@ -21,7 +21,7 @@ function BitrixForm() {
     return <div ref={container} className="min-h-40"><p className="text-sm text-muted-foreground">Если форма не загрузилась, напишите на <a className="underline" href="mailto:office@rualtech.ru">office@rualtech.ru</a>.</p></div>;
 }
 
-export function ContactDialog({ service, label, secondary = false, className, icon, productId, initialMessage, onMessageChange }: { initialMessage?: string; onMessageChange?: (message: string) => void; productId?: number; service?: string; label?: string; secondary?: boolean; className?: string; icon?: ReactNode }) {
+export function ContactDialog({ service, label, secondary = false, className, icon, productId, initialMessage, onMessageChange, onSuccess, disabled, iconOnly = false }: { iconOnly?: boolean; onSuccess?: (message: string) => void; disabled?: boolean; initialMessage?: string; onMessageChange?: (message: string) => void; productId?: number; service?: string; label?: string; secondary?: boolean; className?: string; icon?: ReactNode }) {
     const { contactUrl } = usePage<{ contactUrl: string }>().props;
     const [busy, setBusy] = useState(false);
     const [success, setSuccess] = useState('');
@@ -43,11 +43,12 @@ export function ContactDialog({ service, label, secondary = false, className, ic
             if (response.status === 422) { setErrors(result.errors ?? {}); return; }
             if (!response.ok || !result.success) throw new Error('Не удалось отправить заявку. Попробуйте позже.');
             setSuccess(result.message || 'Заявка отправлена. Мы свяжемся с вами.');
+            onSuccess?.(String(data.message ?? ''));
         } catch (e) { setError(e instanceof Error ? e.message : 'Ошибка соединения. Попробуйте снова.'); }
         finally { setBusy(false); }
     }
     return <Dialog onOpenChange={() => { if (!busy) { setSuccess(''); setError(''); setErrors({}); } }}>
-        <DialogTrigger asChild><Button className={className} variant={service && !secondary ? 'default' : 'outline'}>{icon}{label ?? (service ? 'Оставить заявку' : 'Связаться с нами')}</Button></DialogTrigger>
+        <DialogTrigger asChild><Button disabled={disabled} className={className} variant={service && !secondary ? 'default' : 'outline'}>{icon}<span className={iconOnly ? 'sr-only' : undefined}>{label ?? (service ? 'Оставить заявку' : 'Связаться с нами')}</span></Button></DialogTrigger>
         <DialogContent className="max-h-[90dvh] overflow-y-auto">
             <DialogHeader><DialogTitle>{productId ? 'Запросить поставку' : service ? 'Заявка' : 'Связаться с нами'}</DialogTitle><DialogDescription>{service || 'Оставьте контакты, и мы ответим на ваш запрос.'}</DialogDescription></DialogHeader>
             {!service ? <BitrixForm /> : success ? <p role="status">{success}</p> : <form onSubmit={submit} className="space-y-4">

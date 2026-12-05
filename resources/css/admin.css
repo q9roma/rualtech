@@ -1,5 +1,14 @@
 @import 'tailwindcss' source(none);
 @import 'tw-animate-css';
+/* SSR and first navigation need page styles before lazy React modules execute. */
+@import './catalog-chat.css';
+@import './catalog-chat-files.css';
+@import './catalog-api-usage.css';
+@import './description-review.css';
+@import './catalog-conversation-outline.css';
+@import './admin-typography.css';
+@import './ui-tabs.css';
+@import './product-page.css';
 @custom-variant dark (&:where(.dark, .dark *));
 @source '../js/**/*.tsx';
 
@@ -122,9 +131,8 @@
 .rich-content th, .rich-content td { @apply border p-3 text-left; }
 .rich-content pre { @apply overflow-x-auto rounded-md bg-muted p-4; }
 
-@font-face { font-family: Geist; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/geist/regular.ttf') format('truetype'); }
-@font-face { font-family: Geist; font-style: normal; font-weight: 500; font-display: swap; src: url('/fonts/geist/medium.ttf') format('truetype'); }
-@font-face { font-family: Geist; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/geist/semibold.ttf') format('truetype'); }
+/* Font faces live in public/css/admin-fonts.css, on the application origin.
+   Vite's external CSS and injected HMR styles must not resolve them differently. */
 
 /* Dark surfaces brighten with elevation: shell, workspace, card, popover. */
 .dark {
@@ -841,6 +849,7 @@ html:has(.admin-workspace-shell), body:has(.admin-workspace-shell) { height: 100
 .admin-page-back { flex-shrink: 0; margin-top: -2px; }
 .admin-page-description { margin-top: 8px; max-width: 80ch; line-height: 20px; }
 .admin-page-heading-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.admin-page-heading-context { grid-column: 1 / -1; min-width: 0; }
 .admin-page-heading-navigation { grid-column: 1 / -1; min-width: 0; margin: 0 calc(-1 * var(--admin-page-gutter)) calc(-1 * var(--admin-section-padding)); padding-inline: var(--admin-page-gutter); border-top: 1px solid var(--border); }
 .admin-page-heading-navigation .admin-underline-tabs { margin: 0; }
 .admin-page-heading-navigation [data-slot='tabs-list'] { border-bottom: 0; }
@@ -982,3 +991,89 @@ html:has(.admin-workspace-shell), body:has(.admin-workspace-shell) { height: 100
 .photo-search-progress[data-active='true'] [data-slot='progress-indicator']::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / .55) 48%, transparent 66%); transform: translateX(-100%); animation: photo-search-sheen 1.8s linear infinite; }
 @keyframes photo-search-sheen { to { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) { .photo-search-progress[data-active='true'] [data-slot='progress-indicator']::after { animation: none; display: none; } }
+
+
+
+/* Price review: one full-width work surface, with shared outcomes in both steps. */
+.price-review-workspace { min-width:0; width:100%; container-type:inline-size; }
+.price-files { display:flex; align-items:center; gap:16px; min-width:0; padding:4px 0 16px; }
+.price-file-entry { display:grid; gap:2px; min-width:0; max-width:40%; }
+.price-file-entry [data-admin-text] { overflow-wrap:anywhere; }
+.price-comparison-main, .price-application { min-width:0; overflow:hidden; border:1px solid var(--border); border-radius:12px; background:var(--card); color:var(--card-foreground); }
+.price-file-cards { display:flex; flex-wrap:wrap; gap:8px; min-width:0; }
+.price-file-card { display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--border); border-radius:8px; background:var(--card); min-width:0; flex:0 1 360px; }
+.price-file-card > div { display:grid; gap:2px; min-width:0; }
+.price-file-card [data-admin-text] { overflow-wrap:anywhere; }
+
+
+.price-outcome-label { display:inline-flex; align-items:center; gap:8px; }
+.price-table-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:16px; }
+.price-table-search { min-width:200px; flex:1 1 280px; }
+.price-review-results .price-table-toolbar :is(input[data-slot='input'],button[data-slot='button'],button[data-slot='popover-trigger'],button[data-slot='select-trigger']),
+.price-comparison-filter-popover [data-slot='select-trigger'] { box-sizing:border-box; height:var(--admin-control-height); min-height:var(--admin-control-height); max-height:var(--admin-control-height); padding-block:0; line-height:20px; border-width:1px; margin-block:0; }
+.price-comparison-filter-popover { display:grid; gap:16px; width:min(360px,calc(100vw - 32px)); padding:16px; }
+.price-comparison-filter-field { display:grid; gap:8px; min-width:0; }
+.price-comparison-filter-field [data-slot='select-trigger'] { width:100%; min-width:0; }
+.price-active-filters { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:0 16px 12px; }
+.admin-content .price-review-results .admin-table-wrap { width:100%; margin:0; border:0; }
+.admin-content .price-review-results .admin-table-wrap :is(th,td) { padding-inline:16px; }
+.price-review-results [data-slot="table-container"] { border-top:1px solid var(--border); }
+.price-review-results [data-slot="table-head"] { height:44px; background:var(--muted); }
+.price-product-details { display:grid; gap:8px; padding-block:16px; }
+.price-section-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:20px; }
+.price-section-heading > div { display:grid; gap:4px; min-width:0; }
+.price-outcome-overview { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); border-block:1px solid var(--border); }
+.price-outcome-total { display:flex; flex-direction:column; align-items:flex-start; gap:8px; min-width:0; padding:20px; transition:background-color 120ms; }
+.price-outcome-total + .price-outcome-total { border-left:1px solid var(--border); }
+.price-outcome-total:hover, .price-check-link:hover { background:var(--accent); }
+.price-outcome-total:focus-visible, .price-check-link:focus-visible { outline:2px solid var(--ring); outline-offset:-2px; }
+.price-outcome-number { display:flex; align-items:baseline; gap:8px; font-size:24px; line-height:32px; font-weight:600; font-variant-numeric:tabular-nums; }
+.price-application-details { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+.price-impact, .price-checks { min-width:0; padding:20px; }
+.price-checks { border-left:1px solid var(--border); padding:20px 4px 8px; }
+.price-checks > h2 { padding-inline:16px; }
+.price-impact-list { margin:12px 0 0; }
+.price-impact-list > div { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; padding:12px 0; }
+.price-impact-list > div + div { border-top:1px solid var(--border); }
+.price-impact-list dt { display:grid; gap:4px; min-width:0; }
+.price-impact-list dd { flex-shrink:0; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.price-checks ul { margin:12px 0 0; padding:0; list-style:none; }
+.price-check-link { display:flex; justify-content:space-between; align-items:center; gap:16px; min-height:48px; padding:12px 16px; border-radius:6px; }
+.price-check-count { display:flex; align-items:center; gap:12px; flex-shrink:0; font-variant-numeric:tabular-nums; }
+.price-checks-empty { padding:16px; }
+@container (max-width:850px) {
+    .price-application-details { grid-template-columns:minmax(0,1fr); }
+    .price-checks { border-left:0; border-top:1px solid var(--border); }
+    .price-outcome-overview { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .price-outcome-total:nth-child(3) { border-left:0; }
+    .price-outcome-total:nth-child(n+3) { border-top:1px solid var(--border); }
+}
+@container (max-width:550px) {
+    .price-files { display:grid; grid-template-columns:20px minmax(0,1fr); align-items:start; gap:12px; }
+    .price-file-entry { max-width:none; }
+    .price-file-entry:last-child { grid-column:2; }
+    .price-files-arrow { display:none; }
+    .price-table-search { flex-basis:100%; min-width:0; }
+    .price-section-heading { flex-wrap:wrap; padding:16px; }
+    .price-outcome-total, .price-impact, .price-checks { padding:16px; }
+    .price-checks { padding:16px 0 4px; }
+    .price-outcome-number { font-size:20px; line-height:28px; }
+    .price-impact-list > div { flex-wrap:wrap; gap:8px; }
+}
+
+/* Comparison navigation shares the page scroll; chrome is in normal flow. */
+.price-comparison-layout { display:grid; grid-template-columns:240px minmax(0,1fr); gap:16px; align-items:start; min-width:0; }
+.price-review-results { min-width:0; overflow:visible; }
+.price-comparison-sidebar { position:sticky; top:var(--admin-space-group,16px); min-width:0; align-self:start; border:1px solid var(--border); border-radius:12px; background:var(--card); }
+.price-outcome-scroll .price-outcome-viewport { height:auto!important; max-height:calc(100dvh - 100px); }
+.price-outcome-scroll .price-outcome-viewport > div { padding:8px; }
+.price-comparison-sidebar .price-outcome-button { height:auto; min-height:36px; padding:10px 12px; gap:8px; }
+.price-comparison-sidebar .price-outcome-label { min-width:0; }
+.price-comparison-sidebar .price-outcome-label > span:last-child { white-space:normal; }
+.price-sidebar-file { display:flex; gap:8px; margin:8px 4px 4px; padding:16px 8px 8px; border-top:1px solid var(--border); }
+.price-sidebar-file > div { display:grid; gap:4px; min-width:0; overflow-wrap:anywhere; }
+@container (max-width:760px) {
+    .price-comparison-layout { grid-template-columns:minmax(0,1fr); }
+    .price-comparison-sidebar { position:static; }
+    .price-outcome-scroll .price-outcome-viewport { max-height:none; }
+}

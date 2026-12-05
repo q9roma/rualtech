@@ -39,10 +39,27 @@ class ProductImageDelivery
     public static function previews(array $urls): array
     {
         $previews = [];
+        $products = [];
+        $assignments = [];
         foreach ($urls as $url) {
             $path = parse_url($url, PHP_URL_PATH);
             $source = null;
-            if (preg_match('~^/catalog-photo-quality-image/([a-f0-9]{64}\.(?:jpg|png|webp))$~', $path, $match)) {
+            if (preg_match('~^/(?:catalog-approved-image/(\d+)/(\d+)|admin/products/(\d+)/assigned-photo/(\d+)|product-photo/(\d+)/(\d+))$~', $path, $match)) {
+                $id = (int) ($match[1] ?: ($match[3] ?: $match[5]));
+                $index = (int) ($match[1] ? $match[2] : ($match[3] ? $match[4] : $match[6]));
+                if (! array_key_exists($id, $products)) $products[$id] = \App\Models\Product::find($id);
+                $product = $products[$id];
+                if (! $product || (! $product->is_active && ! \Illuminate\Support\Facades\Gate::allows('view', $product))) continue;
+                if (str_starts_with($path, '/admin/') && ! \Illuminate\Support\Facades\Gate::allows('view', $product)) continue;
+                if (str_starts_with($path, '/product-photo/')) {
+                    $file = $product->photos[$index] ?? null;
+                    if ($file && str_starts_with($file, 'product-photos/') && ! str_contains($file, '..')) $source = Storage::disk('local')->path($file);
+                } else {
+                    $assignments[$id] ??= ApprovedProductMedia::files($product);
+                    $file = $assignments[$id][$index]['file'] ?? null;
+                    if ($file) $source = Storage::disk('local')->path('catalog-media-queue/media/'.$file);
+                }
+            } elseif (preg_match('~^/catalog-photo-quality-image/([a-f0-9]{64}\.(?:jpg|png|webp))$~', $path, $match)) {
                 $source = Storage::disk('local')->path(\App\Support\CatalogMediaStorage::path($match[1]));
             } elseif (preg_match('~^/product-media-pilot/(\d+)/(\d+)$~', $path, $match)) {
                 foreach (ProductMediaPilot::rows() as $row) {

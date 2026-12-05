@@ -16,6 +16,15 @@ HEADERS = ['Номенклатура', 'EAN', 'Артикул', 'Категор�
 SOURCE = 'supplier-price-32'
 VERSION = 'b2b-supplier32-2026-11-09-v3'
 
+# Reduced supplier export has no supplier ID: keep its ownership separate.
+HEADERS_25 = [HEADERS[i] if i != 6 else 'Предоплата, Цена с НДС'
+              for i in [0,1,2,3,5,6,10,11,12,13,14,16,15,17,18,21,22,23,24,25,26,27,28,29,30]]
+
+def is_reduced(headers):
+    import catalog_preview as base
+    names = [base.clean(v) for v in headers]
+    return len(names) == 25 and set(names) == set(HEADERS_25)
+
 def header_order(headers):
     """Map validated header names to canonical positions; reject missing/duplicate names."""
     import catalog_preview as base
@@ -62,13 +71,20 @@ def load_rows(source):
     try:
         if len(w.worksheets) != 1: raise ValueError('Expected one sheet')
         s = w.active
-        if s.max_row > 50001 or s.max_column != 32: raise ValueError('Expected 32 columns and up to 50000 rows')
+        if s.max_row > 50001 or s.max_column not in (25,32): raise ValueError('Expected 25 or 32 columns and up to 50000 rows')
         it = s.iter_rows(values_only=True)
-        order = header_order(next(it))
+        headers = [base.clean(v) for v in next(it)]
+        reduced = is_reduced(headers)
+        if reduced:
+            names = ['С клиент, предоплата, Цена с НДС' if h == 'Предоплата, Цена с НДС' else h for h in headers]
+            order = [names.index(h) if h in names else None for h in HEADERS]
+        else:
+            order = header_order(headers)
         records, skipped = [], []
         for number, cells in enumerate(it, 2):
             if number > 50001: raise ValueError('Too many rows')
-            cells = [cells[i] for i in order]
+            source_cells = cells
+            cells = [cells[i] if i is not None else None for i in order]
             v = [base.clean(x) for x in cells]
             if not any(v): skipped.append(number); continue
             errors = []
@@ -82,7 +98,7 @@ def load_rows(source):
                     errors.append('reviewed_identity_changed')
             price = base.price_value(cells[6])
             if not price: errors.append('invalid_price')
-            if not v[20]: errors.append('missing_supplier_id')
+            if not reduced and not v[20]: errors.append('missing_supplier_id')
             if not v[5]: errors.append('missing_brand')
             if not v[2]: errors.append('missing_pn')
             if not v[0]: errors.append('missing_name')
@@ -99,10 +115,10 @@ def load_rows(source):
             records.append(dict(row=number, raw=[source_category,v[5],v[2],v[0],*stock,price,'RUB'],
                 source_category=source_category,brand=v[5],sku=v[2],name=v[0], stock=stock,price=price,currency='RUB',
                 status=status,section=section,subcategory=subcategory,rule=rule,errors=errors,
-                key=base.identity(v[5],v[2],v[0]),supplier_id=v[20],source_profile=SOURCE,
-                supplier_data=dict(zip(HEADERS,raw))))
+                key=base.identity(v[5],v[2],v[0]),supplier_id=v[20],source_profile='supplier-price-25' if reduced else SOURCE,
+                supplier_data=dict(zip(headers, source_cells)) if reduced else dict(zip(HEADERS,raw))))
         counts = Counter(r['supplier_id'] for r in records)
         for r in records:
-            if counts[r['supplier_id']] > 1: r['errors'].append('duplicate_supplier_id')
+            if not reduced and counts[r['supplier_id']] > 1: r['errors'].append('duplicate_supplier_id')
         return records, skipped, s.title
     finally: w.close()

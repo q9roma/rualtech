@@ -15,13 +15,13 @@ class CatalogPriceController extends Controller
     public function index(Request $request)
     {
         Gate::authorize('create', Product::class);
-        return Inertia::render('Admin/CatalogPrice', ['upload' => null, 'details' => [],
+        return Inertia::render('Admin/CatalogPrice', ['upload' => null, 'details' => [], 'navigation'=>\App\Admin\CatalogPriceNavigation::state(null),
             'priceToday'=>now('Europe/Moscow')->toDateString(),
             'sourceHealth'=>collect(\App\Admin\CatalogPresence::SOURCES)->except('unlinked')->map(function($label,$source) {
-                $last=CatalogPriceUpload::where('source_profile',$source)->where('status','completed')->latest('updated_at')->first();
-                return ['source'=>$source,'label'=>$label,'at'=>$last?->updated_at,'priceDate'=>$last?->price_date,'stale'=>!$last || $last->updated_at->lt(now()->subHours(48)) || ($last->price_date && \Carbon\Carbon::parse($last->price_date)->lt(today()->subDays(2)))];
+                $last=CatalogPriceUpload::where('mode','full')->where('source_profile',$source)->where('status','completed')->latest('updated_at')->first();
+                return ['source'=>$source,'label'=>$label,'at'=>$last?->updated_at,'priceDate'=>$last?->price_date];
             })->values(),
-            'history' => CatalogPriceUpload::where('user_id', $request->user()->id)->latest()->limit(20)->get()]);
+            'history' => CatalogPriceUpload::where('user_id', $request->user()->id)->where(fn($query)=>$query->whereNull('archived_at')->orWhere(fn($detached)=>$detached->where('mode','partial')->whereNull('conversation_id')))->latest()->limit(20)->get()]);
     }
     public function store(Request $request)
     {
@@ -40,9 +40,48 @@ class CatalogPriceController extends Controller
         Gate::authorize('create', Product::class);
         return CatalogPriceUpload::where('user_id', $request->user()->id)->findOrFail($id);
     }
+    public function reopen(Request $request,string $id)
+    {
+        $this->owned($request,$id);
+        $conversation=DB::transaction(function()use($request,$id){
+            $upload=CatalogPriceUpload::where('user_id',$request->user()->id)->lockForUpdate()->findOrFail($id);
+            abort_unless($upload->mode==='partial',422);
+            $existing=$upload->conversation_id ? \App\Models\CatalogConversation::where('user_id',$request->user()->id)->find($upload->conversation_id) : null;
+            if($existing)return $existing->id;
+            abort_unless($upload->status==='completed',409,'Состояние применения требует проверки. Сохранённые результаты не изменены.');
+            $conversation=\App\Models\CatalogConversation::create(['user_id'=>$request->user()->id,'title'=>$upload->name,'state'=>[],'history'=>[],'drafts'=>[]]);
+            $upload->update(['conversation_id'=>$conversation->id,'archived_at'=>null]);
+            DB::table('catalog_import_sessions')->insert(['conversation_id'=>$conversation->id,'import_id'=>$id,'created_at'=>now()]);
+            return $conversation->id;
+        });
+        return redirect('/admin/assistant?'.http_build_query(['conversation_id'=>$conversation,'import_id'=>$id]));
+    }
+    public function source(Request $request,string $id)
+    {
+        $upload=$this->owned($request,$id);
+        $path=$upload->directory().'/source.xlsx';abort_unless(Storage::disk('local')->exists($path),404);
+        return Storage::disk('local')->download($path,$upload->name);
+    }
     public function show(Request $request, string $id)
     {
         $upload = $this->owned($request, $id);
+        if($upload->mode==='partial'){
+            if($upload->status==='completed' && $request->input('section')==='photos') {
+                $ids=app(\App\Admin\CatalogRelease::class)->photoScope($upload);
+                return Inertia::render('Admin/ChatPricePhotos', [
+                    'upload'=>['id'=>$upload->id,'name'=>$upload->name,'conversation_id'=>$upload->conversation_id],
+                    'productCount'=>count($ids),
+                    'photoQueue'=>app(CatalogPhotoQueueController::class)->data($request,$ids,uploadId:$upload->id),
+                ]);
+            }
+            if($upload->conversation_id && \App\Models\CatalogConversation::whereKey($upload->conversation_id)->where('user_id',$request->user()->id)->exists())
+                return redirect('/admin/assistant?'.http_build_query(['conversation_id'=>$upload->conversation_id,'import_id'=>$upload->id]));
+            return Inertia::render('Admin/PreservedCatalogPrice',['upload'=>[
+                'id'=>$upload->id,'name'=>$upload->name,'status'=>$upload->status,'price_date'=>$upload->price_date,
+                'applied'=>$upload->hasAppliedResults(),'summary'=>$upload->summary,'archived'=>(bool)$upload->archived_at,
+                'has_file'=>Storage::disk('local')->exists($upload->directory().'/source.xlsx'),
+            ]]);
+        }
         $path = $upload->directory().'/report.json';
         $details = Storage::disk('local')->exists($path) ? json_decode(Storage::disk('local')->get($path), true) : [];
         // Enrich old reports from their verified source snapshot, never from today's rules.
@@ -78,7 +117,8 @@ class CatalogPriceController extends Controller
                 'categoryId'=>$leaf ? ($leaf->parent_id ?: $leaf->id) : null,'subcategoryId'=>$leaf?->parent_id ? $leaf->id : null];
         });
         $request->validate(['section'=>'nullable|in:upload,compare,apply,photos,result', 'compare_search'=>'nullable|string|max:200', 'operation'=>'nullable|in:existing,skipped,updated,created_drafts,held,request_only,excluded,existing_untouched', 'compare_page'=>'nullable|integer|min:1', 'reason'=>'nullable|string|max:64','category'=>'nullable|integer|min:0','subcategory'=>'nullable|integer|min:1','membership'=>'nullable|in:appeared,missing','anomaly'=>'nullable|in:price,stock,missing,data']);
-        $section = $request->input('section', $upload->status === 'completed' ? 'result' : 'compare');
+        $navigation=\App\Admin\CatalogPriceNavigation::state($upload,$request->input('section'));
+        $section=$navigation['section'];
         $search = trim($request->input('compare_search', ''));
         $operation = $request->input('operation') ?? '';
         $anomaly=(string)($request->input('anomaly') ?? '');
@@ -105,8 +145,8 @@ class CatalogPriceController extends Controller
         foreach (['', 'updated', 'existing_untouched', 'created_drafts', 'skipped'] as $filter) {
             $quickCounts[$filter ?: 'all'] = $details->filter(fn($r) => $r['operation'] !== 'absent'
                 && (!$filter || ($filter === 'skipped' ? in_array($r['operation'], ['held','excluded','request_only']) : $r['operation'] === $filter))
-                && (!$filter || $category === '' || (int)($r['categoryId'] ?? 0) === (int)$category)
-                && (!$filter || $subcategory === '' || (int)($r['subcategoryId'] ?? 0) === (int)$subcategory)
+                && ($category === '' || (int)($r['categoryId'] ?? 0) === (int)$category)
+                && ($subcategory === '' || (int)($r['subcategoryId'] ?? 0) === (int)$subcategory)
                 && (!$search || mb_stripos($r['name'].' '.$r['sku'], $search) !== false))->count();
         }
         $quickCounts['uncategorized'] = $details->filter(fn($r) => $r['operation'] !== 'absent'
@@ -146,19 +186,34 @@ class CatalogPriceController extends Controller
         if ($section === 'photos' && $sourceRows->isNotEmpty()) {
             $json = Storage::disk('local')->get($upload->directory().'/staged-products.json');
             abort_unless($json && hash_equals($upload->staged_hash ?? '', hash('sha256', $json)), 409, 'Исходные данные прайса не прошли проверку.');
-            $hashes = array_map(fn($r)=>$upload->source_profile === 'supplier-price-32'
-                ? hash('sha256', 'supplier-id:'.trim($r['supplier_id'] ?? ''))
-                : \App\Admin\CatalogDraftImport::identity($r['brand'] ?? '', $r['sku'] ?? '', $r['name']), json_decode($json,true));
-            $ids = DB::table('catalog_source_products')->where('source',$upload->source_profile)->whereIn('identity_hash',$hashes)->pluck('product_id')->unique()->all();
-            $photoQueue = app(CatalogPhotoQueueController::class)->data($request, $ids);
+            $ids = app(\App\Admin\CatalogRelease::class)->photoScope($upload);
+            $photoQueue = app(CatalogPhotoQueueController::class)->data($request, $ids,uploadId:$upload->id);
         }
-        return Inertia::render('Admin/CatalogPrice', ['upload'=>$upload, 'details'=>$pageRows, 'history'=>[], 'section'=>$section,
+        return Inertia::render('Admin/CatalogPrice', ['upload'=>$upload, 'details'=>$pageRows, 'history'=>[], 'section'=>$section, 'navigation'=>$navigation,
             'comparison'=>['quickCounts'=>$quickCounts,'anomaly'=>$anomaly,'anomalies'=>$anomalies,'total'=>$rows->count(),'page'=>$page,'lastPage'=>$last,'search'=>$search,'operation'=>$operation,'reason'=>$reason,'groups'=>$groups,'membership'=>$membership,'baseline'=>$composition['baseline'],'appearedCount'=>count($composition['appeared']),'missingCount'=>count($composition['missing']),'category'=>(string)$category,'subcategory'=>(string)$subcategory,'categories'=>$taxonomy->map(fn($c)=>['id'=>$c->id,'name'=>$c->name,'parentId'=>$c->parent_id])->values()], 'photoQueue'=>$photoQueue, 'release'=>$section==='result' && $upload->status==='completed' ? app(\App\Admin\CatalogRelease::class)->preview($upload) : null]);
+    }
+
+    public function startPhotos(Request $request, string $id)
+    {
+        $this->owned($request,$id);
+        $request->validate(['confirmed'=>'required|accepted']);
+        DB::transaction(function() use($request,$id) {
+            $upload=CatalogPriceUpload::whereKey($id)->lockForUpdate()->firstOrFail();
+            abort_unless($upload->mode==='partial' && $upload->status==='completed',409);
+            $ids=app(\App\Admin\CatalogRelease::class)->photoScope($upload);
+            abort_unless($ids,422,'В этом прайсе нет созданных или обновлённых товаров.');
+            foreach(Product::whereIn('id',$ids)->lockForUpdate()->get() as $product) Gate::authorize('update',$product);
+            app(\App\Support\CatalogPhotoQueue::class)->plan($upload,$ids);
+            foreach(DB::table('catalog_photo_tasks')->whereIn('product_id',$ids)->where('upload_id',$upload->id)->where('status','queued')->pluck('id') as $taskId)
+                \App\Jobs\FindCatalogImportPhoto::dispatch($taskId)->onConnection('database')->onQueue('catalog-photos')->afterCommit();
+        });
+        return back()->with('success','Поиск фотографий запущен. Уже назначенные фотографии сохранены.');
     }
 
     public function decision(Request $request, string $id)
     {
         $upload = $this->owned($request, $id);
+        abort_unless($upload->mode==='full' && !$upload->archived_at,409,'Откройте импорт в помощнике.');
         $data = $request->validate(['row'=>'required|integer|min:2', 'decision'=>'required|in:include,exclude,reset', 'category_id'=>'nullable|integer|exists:product_categories,id']);
         DB::transaction(function () use ($upload, $data) {
             $current = CatalogPriceUpload::whereKey($upload->id)->lockForUpdate()->firstOrFail();
@@ -189,6 +244,7 @@ class CatalogPriceController extends Controller
     public function release(Request $request, string $id)
     {
         $upload=$this->owned($request,$id);
+        abort_unless($upload->mode==='full' && !$upload->archived_at,409);
         $data=$request->validate(['action'=>'required|in:photos,publish,release','token'=>'required|string|size:64','groups'=>'required|array|min:1|max:3','groups.*'=>'required|in:new,updated,unchanged|distinct']);
         abort_unless($upload->status==='completed',409);
         $count=app(\App\Admin\CatalogRelease::class)->execute($upload,$data['action'],$data['token'],$request->user()->id,$data['groups']);
@@ -198,16 +254,17 @@ class CatalogPriceController extends Controller
     public function run(Request $request, string $id)
     {
         $upload = $this->owned($request, $id);
-        $request->validate(['safety_ack'=>'nullable|string|size:64']);
+        abort_unless($upload->mode==='full' && !$upload->archived_at,409,'Откройте импорт в помощнике.');
+        $request->validate(['preview_token'=>'required|string|size:64']);
         DB::transaction(function () use ($upload, $request) {
             $current = CatalogPriceUpload::whereKey($upload->id)->lockForUpdate()->firstOrFail();
             abort_unless($current->status === 'ready', 409, 'Прайс уже отправлен или ещё не проверен.');
             $json=Storage::disk('local')->get($current->directory().'/staged-products.json');
             abort_unless($json && hash_equals($current->staged_hash ?? '',hash('sha256',$json)),409);
             $safety=\App\Admin\CatalogPriceSafety::inspect($current,json_decode($json,true));
-            if ($safety['blocked']) throw \Illuminate\Validation\ValidationException::withMessages(['safety_ack'=>implode(' ',$safety['blocked'])]);
-            if ($safety['warnings'] && !hash_equals($safety['token'],(string)$request->input('safety_ack'))) throw \Illuminate\Validation\ValidationException::withMessages(['safety_ack'=>'Проверьте предупреждения и подтвердите полноту и актуальность файла.']);
-            $current->update(['status' => 'applying','safety'=>$safety,'safety_ack'=>$request->input('safety_ack')]);
+            if ($safety['blocked']) throw \Illuminate\Validation\ValidationException::withMessages(['preview_token'=>implode(' ',$safety['blocked'])]);
+            if (!hash_equals($safety['token'],(string)$request->input('preview_token'))) throw \Illuminate\Validation\ValidationException::withMessages(['preview_token'=>'Предпросмотр изменился. Обновите сравнение перед применением.']);
+            $current->update(['status' => 'applying','safety'=>$safety,'safety_ack'=>null]);
             ProcessCatalogPrice::dispatch($current->id, true)->afterCommit();
         });
         return back()->with('success', 'Обновление запущено. Результат появится на этой странице.');
@@ -215,6 +272,7 @@ class CatalogPriceController extends Controller
     public function refresh(Request $request, string $id)
     {
         $upload = $this->owned($request, $id);
+        abort_unless($upload->mode==='full' && !$upload->archived_at,409,'Откройте импорт в помощнике.');
         DB::transaction(function () use ($upload) {
             $current = CatalogPriceUpload::whereKey($upload->id)->lockForUpdate()->firstOrFail();
             abort_unless(in_array($current->status, ['ready', 'stale', 'failed']), 409);
@@ -229,12 +287,21 @@ class CatalogPriceController extends Controller
         $path = $upload->directory().'/report.json';
         abort_unless(Storage::disk('local')->exists($path), 404);
         $rows = json_decode(Storage::disk('local')->get($path), true);
-        return response()->streamDownload(function () use ($rows) {
+        $stockChanges=$upload->status==='completed' && ($batch=$upload->summary['batch_id']??null)
+            ? DB::table('catalog_product_events as e')->join('products as p','p.id','=','e.product_id')->where('e.batch_id',$batch)->where('e.kind','stock_cleared')->select('p.sku','p.name','e.changes')->get() : collect();
+        return response()->streamDownload(function () use ($rows,$stockChanges,$upload) {
             $out = fopen('php://output', 'w'); fwrite($out, "\xEF\xBB\xBF");
             fputcsv($out, ['Строка', 'Артикул', 'Название', 'Решение', 'Цена из прайса', 'Есть', 'Свободно', 'Транзит', 'Изменения до/после', 'Проверки'], ';', '"', '');
-            $labels = ['updated' => 'Обновить', 'created_drafts' => 'Новый черновик', 'existing_untouched' => 'Без изменений', 'held' => 'Проверить', 'excluded' => 'Исключено', 'request_only' => 'Под запрос'];
+            $labels = ['updated' => $upload->status==='completed'?'Обновлено':'Обновить', 'created_drafts' => 'Новый черновик', 'existing_untouched' => 'Без изменений', 'held' => 'Проверить', 'excluded' => 'Исключено', 'request_only' => 'Под запрос'];
             foreach ($rows as $row) fputcsv($out, array_map([CsvImport::class, 'safeCell'], [$row['row'], $row['sku'], $row['name'], $labels[$row['operation']], $row['price'], ...$row['stock'], json_encode($row['changes'], JSON_UNESCAPED_UNICODE), implode(', ', $row['issues'])]), ';', '"', '');
+            foreach($stockChanges as $change)fputcsv($out,array_map([CsvImport::class,'safeCell'],['',$change->sku,$change->name,'Остатки обнулены: отсутствует в прайсе','','0','0','0',$change->changes,'']),';','"','');
             fclose($out);
         }, 'price-report.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    public function destroy(Request $request,string $id)
+    {
+        $status=app(\App\Admin\CatalogImportOperations::class)->remove($this->owned($request,$id));
+        return $request->expectsJson()?response()->json(['id'=>$id,'status'=>$status]):redirect('/admin/catalog-prices')->with('success',$status==='archived'?'Прайс архивирован. Товары и история сохранены.':($status==='cancel_requested'?'Запрошена отмена обработки.':'Неприменённый прайс удалён.'));
     }
 }

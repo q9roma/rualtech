@@ -1,0 +1,28 @@
+/* Opt-in semantic roles. Layout owns spacing; every role owns all font properties. */
+:root, .dark { --admin-text-prose-color:color-mix(in srgb,var(--foreground) 80%,var(--card)); }
+:root {
+    --admin-line-title:28px;
+    --admin-line-dialog:24px;
+    --admin-line-body:20px;
+    --admin-line-caption:18px;
+    --admin-weight-body:400;
+    --admin-weight-label:500;
+    --admin-weight-heading:600;
+}
+.admin-type [data-admin-text] {
+    margin:0;
+    font-size:var(--admin-text-body);
+    line-height:var(--admin-line-body);
+    font-weight:var(--admin-weight-body);
+    color:var(--foreground);
+    letter-spacing:normal;
+    text-transform:none;
+    overflow-wrap:anywhere;
+}
+.admin-type [data-admin-text='title'] { font-size:var(--admin-text-title); line-height:var(--admin-line-title); font-weight:var(--admin-weight-heading); }
+.admin-type [data-admin-text='panel-title'] { font-size:var(--admin-text-dialog); line-height:var(--admin-line-dialog); font-weight:var(--admin-weight-heading); }
+.admin-type [data-admin-text='heading'], .admin-type [data-admin-text='action'] { font-weight:var(--admin-weight-label); }
+.admin-type [data-admin-text='prose'] { color:var(--admin-text-prose-color); }
+.admin-type [data-admin-text='meta'] { font-size:var(--admin-text-caption); line-height:var(--admin-line-caption); color:var(--muted-foreground); }
+.admin-copy-group { display:grid; gap:4px; min-width:0; }
+.admin-copy-stack { display:grid; gap:var(--admin-space-group); min-width:0; }

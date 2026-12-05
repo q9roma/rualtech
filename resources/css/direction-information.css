@@ -1,0 +1,92 @@
+/* Footer links reuse the support card surface and storefront type roles. */
+.direction-information { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:16px; scroll-margin-top:180px; }
+.direction-information > a { color:var(--foreground); text-decoration:none; position:relative; overflow:hidden; transition:border-color .2s; }
+.direction-information > a:hover { border-color:var(--foreground); }
+.direction-information > a:focus-visible { outline:2px solid var(--ring); outline-offset:4px; }
+.direction-information h2 { display:flex; justify-content:space-between; align-items:center; gap:16px; }
+.direction-information .service-detail-copy { width:100%; align-self:start; }
+.direction-information-company { aspect-ratio:1; background:var(--muted); }
+.direction-information-delivery { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; }
+.direction-information-delivery img { width:100%; height:100%; min-height:0; object-fit:contain; align-self:center; }
+@media(max-width:700px) { .direction-information { grid-template-columns:minmax(0,1fr); gap:12px; } .direction-information-delivery { min-height:240px; } .direction-information-company { width:100%; } }
+
+@media(max-width:700px) { .direction-information-delivery { grid-template-columns:minmax(0,1fr); } .direction-information-delivery img { height:140px; } }
+
+/* Only the support section's outer spacing and the two linked banners. */
+.direction-support-and-information { display:grid; gap:16px; min-width:0; }
+.direction-support-and-information > .direction-support { padding-bottom:0; }
+.direction-information { grid-template-columns:minmax(0,3fr) minmax(0,1fr); gap:16px; }
+.direction-information > .direction-info-banner { display:grid; padding:28px; border:1px solid var(--border); border-radius:var(--radius-xl); box-shadow:none; min-width:0; }
+.direction-information .direction-info-delivery { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) auto; gap:20px; background:var(--muted); }
+.direction-info-copy { grid-column:1; grid-row:2; align-self:end; padding-right:64px; position:relative; z-index:1; }
+.direction-info-copy p { max-width:44ch; }
+.direction-information h2 { margin:0; font-size:24px; line-height:32px; font-weight:500; letter-spacing:-.4px; }
+.direction-information p { margin:12px 0 0; font-size:var(--storefront-card-body-size); line-height:var(--storefront-card-body-line); color:var(--muted-foreground); }
+.direction-info-visual { grid-column:1; grid-row:1; min-height:0; position:relative; }
+.direction-info-vehicle { position:absolute; top:calc(50% - 30px); left:-24%; transform:translate(0,-50%) scale(1.2); margin:0; width:auto; max-width:none; height:210%; transform-origin:left bottom; object-fit:contain; mix-blend-mode:multiply; transition:transform .55s cubic-bezier(.22,1,.36,1); }
+.direction-info-delivery:focus-visible .direction-info-vehicle { transform:translate(20px,-50%) scale(1.2); }
+@media(hover:hover) and (pointer:fine) { .direction-info-delivery:hover .direction-info-vehicle { transform:translate(20px,-50%) scale(1.2); } }
+.direction-info-action { grid-column:1; grid-row:2; display:grid; place-items:center; width:44px; height:44px; border:1px solid var(--border); border-radius:50%; background:var(--card); align-self:end; justify-self:end; }
+.direction-information .direction-info-company { aspect-ratio:1; grid-template-rows:minmax(0,1fr) auto; gap:24px; background:var(--primary); color:var(--primary-foreground); border-color:var(--primary); }
+.direction-info-brand { width:46%; max-width:128px; height:auto; justify-self:start; align-self:center; object-fit:contain; transform:translateX(-0.1532%) scale(.8); transform-origin:left top; }
+.direction-info-company-footer { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; }
+.direction-info-company h2 { color:inherit; }
+.direction-info-company p { color:var(--primary-foreground); opacity:.8; }
+.direction-info-company .direction-info-action { flex:none; background:transparent; border-color:currentColor; }
+.direction-info-company-footer svg { flex:none; }
+.direction-information > .direction-info-banner:hover { border-color:var(--foreground); }
+.direction-info-action { transition:transform .2s ease; }
+.direction-info-banner:is(:hover,:focus-visible) .direction-info-action { transform:translate(3px,-3px); }
+@media(max-width:1000px) {
+ .direction-information { grid-template-columns:minmax(0,2fr) minmax(0,1fr); }
+ .direction-information > .direction-info-banner { padding:20px; }
+ .direction-information h2 { font-size:20px; line-height:28px; }
+}
+@media(max-width:700px) {
+ .direction-information { grid-template-columns:minmax(0,1fr); gap:12px; }
+ .direction-information .direction-info-delivery { grid-template-rows:160px auto; gap:16px; }
+ .direction-info-vehicle { left:-70%; top:calc(50% - 30px); }
+ .direction-info-copy { padding-right:52px; }
+ .direction-info-copy p { max-width:none; }
+ .direction-info-brand { width:40%; max-width:128px; }
+}
+@media(prefers-reduced-motion:reduce) { .direction-info-action { transition:none; } .direction-info-banner:is(:hover,:focus-visible) .direction-info-action { transform:none; } }
+@media(prefers-reduced-motion:reduce), (hover:none) { .direction-information .direction-info-delivery .direction-info-vehicle { transition:none; transform:translate(0,-50%) scale(1.2); } }
+
+.storefront-home-main > .home-support { width:calc(100% - 48px); max-width:1280px; margin:56px auto 0; }
+@media(max-width:639px) { .storefront-home-main > .home-support { width:calc(100% - 32px); margin-top:40px; } }
+
+/* Keep the square company card readable before the wide 3:1 layout fits. */
+.direction-info-company-footer > div { min-width:0; }
+@media(max-width:1328px) {
+ .direction-information { grid-template-columns:minmax(0,2fr) minmax(280px,1fr); }
+ .direction-information > .direction-info-banner { padding:20px; }
+ .direction-information h2 { font-size:20px; line-height:28px; }
+ .direction-info-vehicle { height:315px; }
+}
+@media(max-width:700px) {
+ .direction-information { grid-template-columns:minmax(0,1fr); }
+ .direction-info-vehicle { height:210%; }
+ .direction-info-company-footer { display:block; position:relative; }
+ .direction-info-company-footer h2 { padding-right:56px; }
+ .direction-info-company .direction-info-action { position:absolute; right:0; top:0; }
+}
+
+/* Equal content-sized rows on stacked mobile banners. */
+@media(max-width:700px) {
+ .direction-information { grid-auto-rows:1fr; }
+ .direction-information .direction-info-company { aspect-ratio:auto; min-height:0; }
+}
+
+/* Text and the complete moving icon own separate tracks at every width. */
+.direction-information .direction-info-footer {
+ display:grid; grid-template-columns:minmax(0,1fr) 44px; gap:16px; align-items:end;
+ grid-column:1; grid-row:2; position:relative; z-index:1;
+}
+.direction-information .direction-info-footer > div { min-width:0; }
+.direction-information .direction-info-copy { grid-column:auto; grid-row:auto; padding-right:0; }
+.direction-information .direction-info-footer h2 { padding-right:0; overflow-wrap:anywhere; }
+.direction-information .direction-info-footer .direction-info-action {
+ position:static; grid-column:2; grid-row:1; align-self:end; justify-self:end;
+}
+.direction-information .direction-info-company { grid-template-rows:minmax(min-content,1fr) auto; }

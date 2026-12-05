@@ -1,0 +1,20 @@
+# Dedicated staging relay: no shell, subsystem, local forwarding or public listener.
+Match User altech-tavily-relay
+    AuthenticationMethods publickey
+    PubkeyAuthentication yes
+    PasswordAuthentication no
+    KbdInteractiveAuthentication no
+    AuthorizedKeysFile /etc/ssh/authorized_keys/altech-tavily-relay
+    AllowTcpForwarding remote
+    PermitListen 127.0.0.1:18443
+    PermitOpen none
+    GatewayPorts no
+    AllowStreamLocalForwarding no
+    AllowAgentForwarding no
+    X11Forwarding no
+    PermitTTY no
+    PermitTunnel no
+    PermitUserRC no
+    MaxSessions 0
+    ForceCommand /usr/sbin/nologin
+Match all

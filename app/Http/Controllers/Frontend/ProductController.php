@@ -11,6 +11,8 @@ use Inertia\Response;
 
 class ProductController extends Controller
 {
+    public const SUPPORTS_BRAND_FILTER = true;
+
     public function pilotImage(Product $product, int $index)
     {
         abort_unless($product->is_active, 404);

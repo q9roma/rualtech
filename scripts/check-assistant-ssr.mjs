@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+const item={id:'ssr-fixture',name:'SSR fixture.xlsx',price_date:'2026-11-15',date_source:'filename',status:'uploaded',categories:[{name:'Мониторы',count:1,catalog_status:'existing'}],brands:[],selected:[],selected_brands:[],total:1,taxonomy:[]};
+const page={component:'Admin/CatalogChat',url:'/admin/assistant',version:null,clearHistory:false,encryptHistory:false,props:{turns:[],conversationId:'fixture',conversations:[],available:true,webSearchAvailable:false,imports:[item]}};
+async function render(props){const response=await fetch('http://127.0.0.1:13714/render',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...page,props})});assert.equal(response.status,200);const data=await response.json();assert.equal(typeof data.body,'string');return data.body;}
+const existing=await render(page.props);
+assert.ok(existing.includes('SSR fixture.xlsx'),'Saved file must be present in the initial server HTML');
+assert.ok(existing.includes('catalog-import-category-row'),'Category controls must render server-side');
+assert.ok(!existing.includes('catalog-chat-empty catalog-chat-welcome'),'Existing file-only conversation must not show welcome');
+assert.ok(!existing.includes('Загружаю файлы диалога'),'Initial imports must not show a second loading surface');
+const empty=await render({...page.props,imports:[]});
+assert.ok(empty.includes('catalog-chat-empty catalog-chat-welcome'),'Confirmed empty conversation should show welcome');
+assert.ok(existing.includes('catalog-import-timeline'),'Vertical workflow should render server-side');
+const ready=await render({...page.props,imports:[{...item,status:'ready',selected:['Мониторы'],token:'fixture-token',preview:{summary:{updated:1},details:[]}}]});
+assert.ok(ready.includes('aria-controls="import-selection-ssr-fixture"'),'Ready workflow must expose a return to selection');
+assert.ok(ready.includes('Я проверил и подтверждаю изменения'),'Ready workflow must require confirmation');
+assert.ok(!ready.includes('Импорт завершён'),'Preview is not a completed import');
+const invalidated=await render({...page.props,imports:[{...item,selected:['Мониторы']}]});
+assert.ok(!invalidated.includes('Применить изменения'),'Invalidated preview must not allow apply');
+const completed=await render({...page.props,imports:[{...item,status:'completed',selected:['Мониторы'],preview:{summary:{updated:1},details:[]}}]});
+assert.ok(completed.includes('Импорт завершён'),'Completed status should render the actual outcome');
+assert.ok(!completed.includes('Применить изменения'),'Completed imports cannot be applied twice');
+
+const uploading=await render({...page.props,imports:[{...item,status:'uploading',price_date:null,pending_brand:'Microsoft'}]});
+assert.ok(uploading.includes('Проверяю загрузку файла'),'Reserved file must render in the composer before binary upload');
+assert.ok(uploading.includes('catalog-import-context-host'),'Attachment has a first-paint composer location');
+assert.ok(!uploading.includes('Показать изменения'),'Uploading file must not offer preview');
+const selectionError=await render({...page.props,imports:[{...item,selection_error:'Уточните бренд',pending_brand:'Unknown'}]});
+assert.ok(selectionError.includes('Уточните бренд'),'Unresolved selection must be visible');
+const safety=await render({...page.props,imports:[{...item,status:'ready',token:'fixture',preview:{summary:{updated:1},details:[]},safety:{blocked:[],warnings:['Проверьте дату'],token:'safety-fixture'}}]});
+assert.ok(safety.includes('Проверьте дату')&&safety.includes('Я ознакомился с предупреждениями'),'Safety warnings require a separate confirmation');
+const blocked=await render({...page.props,imports:[{...item,status:'ready',token:'fixture',preview:{summary:{updated:1},details:[]},safety:{blocked:['Повтор применения запрещён'],warnings:[],token:'safety-fixture'}}]});
+assert.ok(blocked.includes('Повтор применения запрещён'),'Safety blockers must be visible');
+assert.ok(!completed.includes('Выбран для сообщений'),'File controls must not repeat in history');
+assert.ok(!existing.includes('Выбрать для сообщений'),'File context is outside history');
+const brandSummary=await render({...page.props,imports:[{...item,selected:['Мониторы'],brands:['Known','New','Alias'],available_brands:[{name:'Known',count:1},{name:'New',count:2},{name:'Alias',count:1}],selected_brands:['Known'],brand_catalog:[{name:'Known',catalog_status:'existing'},{name:'New',catalog_status:'not_found'},{name:'Alias',catalog_status:'ambiguous'}]}]});
+assert.ok(brandSummary.replace(/<[^>]*>/g,'').includes('3 бренда · 1 новый'),'Selection summary counts all available brands, only confirmed new status, not just included brands');
+console.log('Assistant SSR: initial, ready, invalidated, completed, reservation, pending brand, selection errors and safety passed.');
+
+const visible=existing.replace(/<script[\s\S]*?<\/script>/g,'');
+assert.equal((visible.match(/SSR fixture.xlsx/g)??[]).length,1,'One file label, not a duplicate in workflow history');
+assert.ok(visible.indexOf('SSR fixture.xlsx')>visible.indexOf('catalog-chat-composer'),'SSR attachment is below history');

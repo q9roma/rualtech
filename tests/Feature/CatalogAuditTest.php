@@ -120,20 +120,23 @@ class CatalogAuditTest extends TestCase
         $this->assertNotEmpty(CatalogPriceSafety::inspect($next,$different)['blocked']);
     }
 
-    public function test_warning_requires_matching_acknowledgement_and_worker_rechecks(): void
+    public function test_apply_requires_current_preview_without_warning_acknowledgement_and_worker_rechecks(): void
     {
         $this->actingAs(User::factory()->create(['is_admin'=>true]));
-        $this->upload([$this->row(),$this->row('2')],'completed');
-        $rows=[$this->row('3')]; $upload=$this->upload($rows);
+        $this->upload([$this->row(),$this->row('2')],'completed')->update(['mode'=>'full']);
+        $rows=[$this->row('3')]; $upload=$this->upload($rows); $upload->update(['mode'=>'full']);
         $preview=app(CatalogPriceWorkflow::class)->preview($rows,$upload->file_hash,'supplier-price-32');
         $upload->update(['fingerprint'=>$preview['fingerprint'],'summary'=>$preview['summary']]);
         $url='/admin/catalog-prices/'.$upload->id.'/run';
-        $this->post($url)->assertSessionHasErrors('safety_ack');
+        $this->post($url)->assertSessionHasErrors('preview_token');
         $this->assertSame('ready',$upload->fresh()->status);
-        $safety=CatalogPriceSafety::inspect($upload,$rows);
-        $this->post($url,['safety_ack'=>$safety['token']])->assertSessionHasNoErrors();
+        $safety=CatalogPriceSafety::inspect($upload->fresh(),$rows);
+        $this->assertNotEmpty($safety['warnings']);
+        $this->post($url,['preview_token'=>str_repeat('0',64)])->assertSessionHasErrors('preview_token');
+        $this->post($url,['preview_token'=>$safety['token']])->assertSessionHasNoErrors();
         $this->assertSame('applying',$upload->fresh()->status);
-        // A newer successful upload invalidates the warning acknowledgement, even without product edits.
+        $this->assertNull($upload->fresh()->safety_ack);
+        // A newer successful upload invalidates the preview, even without product edits.
         $this->travel(1)->minutes(); $this->upload([$this->row('4')],'completed');
         app(CatalogPriceWorkflow::class)->apply($upload);
         $this->assertSame('stale',$upload->fresh()->status); $this->assertDatabaseCount('products',0);

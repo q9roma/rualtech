@@ -13,16 +13,24 @@ class CatalogPhotoQueue
 {
     public function currentUpload(): ?CatalogPriceUpload
     {
-        return CatalogPriceUpload::where('status', 'completed')->latest('updated_at')->orderByDesc('id')->first();
+        return CatalogPriceUpload::where('mode','full')->where('status', 'completed')->latest('updated_at')->orderByDesc('id')->first();
     }
 
-    public function plan(): array
+    public function plan(?CatalogPriceUpload $upload=null, ?array $selectedIds=null): array
     {
-        $upload = $this->currentUpload();
+        $upload ??= $this->currentUpload();
         if (! $upload) return ['planned' => 0, 'preserved' => 0];
-        $current = CatalogPresence::current($upload->source_profile);
-        if (! $current['upload'] || $current['upload']->id !== $upload->id) throw new \RuntimeException('Current price evidence is unavailable');
-        $links = DB::table('catalog_source_products')->where('source', $upload->source_profile)->whereIn('identity_hash', $current['hashes'])->get();
+        $partial=$upload->mode==='partial';
+        if($partial){
+            $ids=app(\App\Admin\CatalogRelease::class)->photoScope($upload);
+            if($selectedIds!==null)$ids=array_values(array_intersect($ids,$selectedIds));
+            $links=DB::table('catalog_source_products')->where('source',$upload->source_profile)->whereIn('product_id',$ids)->get();
+        }else{
+            $current = CatalogPresence::current($upload->source_profile);
+            if (! $current['upload'] || $current['upload']->id !== $upload->id) throw new \RuntimeException('Current price evidence is unavailable');
+            $links = DB::table('catalog_source_products')->where('source', $upload->source_profile)->whereIn('identity_hash', $current['hashes'])
+                ->whereIn('product_id',app(\App\Admin\CatalogRelease::class)->photoScope($upload))->get();
+        }
         $products = DB::table('products')->whereIn('id', $links->pluck('product_id'))->get();
         $groups = $links->groupBy('product_id');
         $disk = Storage::disk('local');
@@ -33,7 +41,10 @@ class CatalogPhotoQueue
             $payload = ['id' => $product->id, 'brand' => $product->brand ?? '', 'sku' => $product->sku ?? '', 'name' => $product->name,
                 'ean' => count($codes) === 1 ? $codes[0] : '', 'ean_conflict' => count($codes) > 1];
             // Prices, stock and category do not invalidate an image identity.
-            $hash = hash('sha256', json_encode([$payload, $codes], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+            $legacyHash = hash('sha256', json_encode([$payload, $codes], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+            $hash = hash('sha256', $upload->id.':'.$legacyHash);
+            // Reuse legacy work only in its recorded import. Never transfer ownership.
+            if (DB::table('catalog_photo_tasks')->where('upload_id',$upload->id)->where('identity_hash',$legacyHash)->exists()) $hash=$legacyHash;
             $manual=json_decode($product->photos ?? 'null',true);
             $preserved=is_array($manual) && count($manual)>0;
             $approved=DB::table('catalog_approved_media')->where('product_id',$product->id)->first();
@@ -45,7 +56,7 @@ class CatalogPhotoQueue
                 'available_at' => $status === 'queued' ? now() : null, 'attempts' => 0,
                 'created_at' => now(), 'updated_at' => now(),
             ]);
-            DB::table('catalog_photo_tasks')->where('product_id', $product->id)->where('identity_hash', '!=', $hash)->where('status', '!=', 'superseded')->update([
+            DB::table('catalog_photo_tasks')->where('product_id', $product->id)->where('upload_id',$upload->id)->where('identity_hash', '!=', $hash)->where('status', '!=', 'superseded')->update([
                 'status' => 'superseded', 'lease_until' => null, 'lease_token' => null, 'updated_at' => now(),
             ]);
             if ($preserved) {
@@ -56,8 +67,8 @@ class CatalogPhotoQueue
             }
             if ($inserted) $count[$preserved ? 'preserved' : 'planned']++;
         }
-        DB::table('catalog_photo_tasks')->whereNotIn('product_id', $products->pluck('id'))->where('status', '!=', 'superseded')->update(['status'=>'superseded','lease_token'=>null,'lease_until'=>null,'updated_at'=>now()]);
-        foreach (DB::table('catalog_photo_tasks')->where('status', 'ready')->pluck('id') as $id) app(CatalogPhotoAssignment::class)->assign($id);
+        if(!$partial)DB::table('catalog_photo_tasks')->where('upload_id',$upload->id)->whereNotIn('product_id', $products->pluck('id'))->where('status', '!=', 'superseded')->update(['status'=>'superseded','lease_token'=>null,'lease_until'=>null,'updated_at'=>now()]);
+        foreach (DB::table('catalog_photo_tasks')->where('upload_id',$upload->id)->whereIn('product_id',$products->pluck('id'))->where('status', 'ready')->pluck('id') as $id) app(CatalogPhotoAssignment::class)->assign($id);
         return $count;
     }
 
@@ -71,12 +82,12 @@ class CatalogPhotoQueue
         return $expected === $stored;
     }
 
-    public function claim(): ?object
+    public function claim(?int $taskId=null): ?object
     {
-        return DB::transaction(function () {
-            DB::table('catalog_photo_tasks')->where('status','processing')->where('lease_until','<=',now())->where('attempts','>=',3)
+        return DB::transaction(function () use($taskId) {
+            DB::table('catalog_photo_tasks')->where('upload_id','not like','web:%')->where('status','processing')->where('lease_until','<=',now())->where('attempts','>=',3)
                 ->update(['status'=>'failed','error'=>'Worker repeatedly stopped before completion','lease_token'=>null,'lease_until'=>null,'updated_at'=>now()]);
-            $task = DB::table('catalog_photo_tasks')->where(function ($q) {
+            $task = DB::table('catalog_photo_tasks')->where('upload_id','not like','web:%')->when($taskId,fn($q)=>$q->where('id',$taskId))->where(function ($q) {
                 $q->where(function ($q) { $q->whereIn('status', ['queued','retry','not_found','restricted'])->where('available_at', '<=', now()); })
                     ->orWhere(fn ($q) => $q->where('status','processing')->where('lease_until','<=',now()));
             })->orderBy('available_at')->orderBy('id')->lockForUpdate()->first();
@@ -92,6 +103,7 @@ class CatalogPhotoQueue
     {
         $status = $result['status'] ?? 'retry';
         if (! in_array($status, ['ready','review','not_found','restricted','retry'], true)) $status = 'retry';
+        if($status==='ready' && CatalogPriceUpload::whereKey($task->upload_id)->where('mode','partial')->exists())$status='review';
         $next = match ($status) {
             'not_found' => now()->addDays(7), 'restricted' => now()->addDays(30),
             'retry' => now()->addMinutes([5,30,120][min(2,$task->attempts-1)]), default => null,

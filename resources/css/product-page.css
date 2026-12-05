@@ -1,0 +1,88 @@
+/* Full product page only. The assistant's embedded form keeps its own layout. */
+.admin-product-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(380px, 42%, 720px);
+    align-items: start;
+    gap: var(--admin-space-section);
+    font-size: 14px;
+    line-height: 22px;
+}
+.admin-product-page > :is(.product-page-main, .product-page-evidence) {
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--card);
+}
+.admin-product-page > .admin-error-summary { grid-column: 1 / -1; }
+.product-page-main { grid-column: 1; grid-row: 1 / span 2; min-width: 0; }
+.admin-product-page:has(> .admin-error-summary) .product-page-main { grid-row: 2 / span 2; }
+.product-page-evidence {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.admin-product-page:has(> .admin-error-summary) .product-page-evidence { grid-row: 2 / span 2; }
+/* Same compact segmented navigation as the assistant's product panel. */
+.product-page-evidence-tabs { margin-bottom: 20px; }
+.product-page-evidence-tabs [data-slot='tabs-list'] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; height: auto; padding: 3px; gap: 3px; overflow: visible; }
+.product-page-evidence-tabs [data-slot='tabs-trigger'] { min-width: 0; min-height: 32px; height: auto; padding: 5px 8px; font-size: 13px; line-height: 20px; font-weight: 500; }
+.admin-content .admin-product-page .admin-form-section {
+    display: block;
+    padding: 0;
+    margin: 0 0 24px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+.admin-product-page .admin-section-heading { margin-bottom: 12px; }
+.admin-content .admin-product-page .admin-section-heading h2 { margin: 0; font-size: 14px; line-height: 22px; font-weight: 600; }
+.admin-product-page .admin-form-grid { gap: 16px; }
+.admin-product-page .admin-field > label:not(.sr-only),
+.admin-product-page .catalog-panel-specifications dt { display: block; margin-bottom: 3px; font-size: 13px; line-height: 20px; font-weight: 400; color: var(--muted-foreground); }
+.admin-product-page .admin-field-value { min-height: 0; padding: 0; margin: 0; font-size: 14px; line-height: 22px; }
+.admin-product-page .catalog-panel-specifications { gap: 16px; }
+.admin-product-page .catalog-panel-specifications dd { font-size: 14px; line-height: 22px; }
+.admin-content .product-page-evidence .admin-surface { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.product-page-evidence .admin-form-grid { grid-template-columns: minmax(0, 1fr); }
+.product-page-evidence .admin-field { grid-column: auto; }
+.product-page-evidence [data-slot='badge'] { white-space: normal; text-align: left; }
+.product-page-evidence :is(p, a) { overflow-wrap: anywhere; }
+.product-page-evidence .text-xs,
+.product-page-evidence [data-slot='badge'] { font-size: 12px; line-height: 18px; }
+.product-page-evidence .text-sm { font-size: 14px; line-height: 22px; }
+.product-page-evidence #product-panel-source h2 { font-size: 14px; line-height: 22px; font-weight: 500; margin-bottom: 8px; }
+.product-page-evidence .catalog-knowledge { margin: 24px 0; padding-top: 16px; }
+.product-page-evidence .catalog-knowledge dl { font-size: 13px; line-height: 20px; }
+.product-page-evidence .product-history-filters { overflow: visible; }
+.product-page-evidence .product-history-filters [data-slot='tabs-list'] { display: flex; flex-wrap: wrap; height: auto; width: 100%; justify-content: flex-start; padding: 0; gap: 6px; background: transparent; overflow: visible; }
+.product-page-evidence .product-history-filters [data-slot='tabs-trigger'] { flex: 0 1 auto; min-height: 30px; height: auto; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; box-shadow: none; font-size: 12px; line-height: 20px; white-space: normal; }
+.product-page-evidence .product-history-filters [data-state='active'] { background: var(--muted); border-color: var(--ring); }
+/* Preserve the same event timeline and detail controls used in the assistant. */
+.product-page-evidence .history-events { border: 0; }
+.product-page-evidence .history-event { position: relative; padding: 18px 0 20px 44px; border: 0; }
+.product-page-evidence .history-event > .history-event-icon { display: flex; position: absolute; left: 0; top: 18px; width: 28px; height: 28px; border: 1px solid var(--border); background: var(--card); color: var(--muted-foreground); z-index: 1; }
+.product-page-evidence .history-event:not(:last-child)::before { content: ''; position: absolute; left: 13.5px; top: 50px; bottom: -14px; width: 1px; background: var(--border); }
+.product-page-evidence .history-event:not(:last-child)::after { content: ''; position: absolute; left: 44px; right: 0; bottom: 0; height: 1px; background: var(--border); }
+.product-page-evidence .history-event-heading { min-height: 28px; flex-wrap: wrap; gap: 8px; }
+.product-page-evidence .history-event-heading h3 { font-size: 14px; line-height: 22px; font-weight: 500; }
+.product-page-evidence .history-event-heading button { min-height: 30px; height: auto; padding: 4px 6px; gap: 4px; font-size: 12px; line-height: 20px; }
+.product-page-evidence .history-event-meta { margin-top: 6px; gap: 4px 10px; }
+.product-page-evidence .history-event-count { margin: 16px 0 0; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.product-page-evidence .history-event-details { margin-top: 12px; padding-top: 12px; }
+.product-page-evidence [aria-label='Страницы истории'] { gap: 8px; flex-wrap: wrap; }
+.product-page-evidence .history-change-values,
+.product-page-evidence .history-event-summary > div { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.product-page-evidence .history-event-summary dd { min-width: 0; }
+.product-page-evidence .product-supplier-description button { max-width: 100%; height: auto; white-space: normal; }
+.admin-product-page > p { grid-column: 1; }
+@media (max-width: 1100px) {
+    .admin-product-page { grid-template-columns: minmax(0, 1fr); }
+    .admin-product-page .product-page-main,
+    .admin-product-page .product-page-evidence { grid-column: 1; grid-row: auto; }
+    .product-page-main { order: 0; }
+    .product-page-evidence { order: 2; }
+    .admin-product-page > p { order: 1; }
+    .admin-product-page > .admin-error-summary { order: -1; }
+}

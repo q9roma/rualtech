@@ -1,7 +1,8 @@
+import { PriceReviewSources, PriceReviewFilters, PriceApplyPlan } from '@/components/admin/catalog-price-review';
+import { priceOutcomes, type PriceFileReference } from '@/lib/catalog-price-review';
+import { difference } from '@/lib/catalog-price-difference';
 import { ProductImagePlaceholder } from '@/components/admin/product-image-placeholder';
 import { PriceDatePicker } from '@/components/admin/price-date-picker';
-import { Checkbox } from '@/components/ui/checkbox';
-import { PhotoCatalogFilter } from '@/components/admin/photo-catalog-filter';
 import { Card } from '@/components/ui/card';
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 
@@ -17,14 +18,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { CatalogToolbar } from '@/components/admin/catalog-search-panel';
 import { Choice } from '@/components/admin/controls';
 import { PriceFileUpload } from '@/components/admin/price-file-upload';
-import { CatalogPriceStepper, type PriceSection } from '@/components/admin/catalog-price-stepper';
+import { CatalogPriceStepper, type PriceSection, type PriceNavigation } from '@/components/admin/catalog-price-stepper';
 
 import { PhotoQueueContent, type PhotoQueueProps } from './PhotoQueue';
 
-type PriceUpload = { price_date?: string; safety?: {blocked: string[]; warnings: string[]; token: string} | null; id: string; name: string; status: string; source_profile: string; summary: Record<string, number> | null; error: string | null; created_at: string };
+type PriceUpload = { mode?: 'full'|'partial'; archived_at?: string|null; price_date?: string; safety?: {blocked: string[]; warnings: string[]; token: string} | null; id: string; name: string; status: string; source_profile: string; summary: Record<string, number> | null; error: string | null; created_at: string };
 type Detail = { brand?:string|null; assortmentDecision?:string|null; decisionCategory?:number|null; membership?:'appeared'|'retained'|'missing'; cover?:string|null; productUrl?:string|null; sourceCategory?: string | null; rule?: string | null; row: number; sku: string; name: string; operation: string; price: string | null; stock: (string | null)[]; changes: Record<string, {before: string | null; after: string | null}>; issues: string[] };
-const anomalyIcons: Record<string, typeof TrendingUp> = {price: TrendingUp, stock: PackageX, missing: FileMinus2, data: TriangleAlert};
-const states: Record<string, string> = { queued: 'Ожидает проверки', preparing: 'Проверяем файл', ready: 'Готов к обновлению', applying: 'Обновляем каталог', completed: 'Обновление завершено', stale: 'Нужна новая проверка', failed: 'Не удалось обработать' };
+const states: Record<string, string> = { uploaded: 'Выбор товаров', mapping: 'Сопоставление колонок', cancel_requested: 'Отменяем обработку', cancelled: 'Отменён', queued: 'Ожидает проверки', preparing: 'Проверяем файл', ready: 'Готов к обновлению', applying: 'Обновляем каталог', completed: 'Обновление завершено', stale: 'Нужна новая проверка', failed: 'Не удалось обработать' };
 const operations: Record<string, string> = { updated: 'Обновление', created_drafts: 'Новый черновик', existing_untouched: 'Без изменений', held: 'Отложены', excluded: 'Не входят в каталог', request_only: 'Пропущены: под запрос' };
 const explanations: Record<string,string> = {
     updated:'Изменятся цена или остатки существующих товаров. Проверьте значения «было → стало».',
@@ -44,18 +44,9 @@ const value = (v: string | null | undefined) => v == null || v === '' ? '—' : 
 
 const fieldLabels: Record<string,string> = {price:'Цена',currency:'Валюта',availability:'Наличие',stock_free:'Свободно',stock_transit:'Ожидается'};
 const formatValue = (field:string, v:string|null) => field==='price' && v && Number.isFinite(Number(v)) ? Number(v).toLocaleString('ru-RU')+' ₽' : value(v);
-function difference(field:string,before:string|null,after:string|null) {
-    if (before===after || (!before && !after)) return {label:'Без изменений',kind:'same'};
-    const numeric=(v:string|null)=>v!==null && /^-?\d+(?:\.\d+)?$/.test(v);
-    if (field!=='currency' && numeric(before) && numeric(after)) {
-        const delta=Math.round((Number(after)-Number(before))*100)/100;
-        if (!delta) return {label:'Без изменений',kind:'same'};
-        return {label:`${delta>0 ? '+' : '−'}${Math.abs(delta).toLocaleString('ru-RU')} ${field==='price' ? '₽' : 'шт.'}`,kind:delta>0 ? 'up' : 'down'};
-    }
-    return {label:'Изменилось',kind:'changed'};
-}
+
 function reasonText(row: {operation:string;rule?:string|null;issues:string[]}) {
-    if (row.operation==='absent') return 'Был в предыдущем прайсе, в новом отсутствует. Товар сохраняется. При применении прайса устаревшее наличие этого источника будет снято.';
+    if (row.operation==='absent') return 'Был в предыдущем прайсе, в новом отсутствует. Товар сохраняется. Остатки обнуляются только если последнее обновление наличия принадлежит этому источнику.';
     if (row.operation!=='held') return explanations[row.operation];
     if (row.issues.length) return row.issues.map(issue=>reasons[issue] || `Проверка данных: ${issue}`).join('. ');
     return classificationReasons[row.rule || ''] || explanations[row.operation];
@@ -83,7 +74,8 @@ function ProductChange({row,completed,uploadId,categories,editable}: {row:Detail
     const draft=row.operation==='created_drafts';
     const canDecide=editable && (['held','excluded','request_only'].includes(row.operation) || !!row.assortmentDecision);
     const hasDetails=canDecide || !existing || !!row.changes.currency;
-    const label=row.operation==='existing_untouched' ? 'Без изменений' : existing ? 'Обновление' : row.operation==='absent' ? 'Нет в прайсе' : draft ? 'Черновик' : 'Пропущен';
+    const outcome=priceOutcomes.find(item=>item.key===row.operation) || priceOutcomes.find(item=>item.key==='skipped')!;
+    const label=row.operation==='absent' ? 'Нет в новом прайсе' : outcome.label;
     const metric=(field:string,incoming:string|null)=>{
         const change=row.changes[field];
         const changed=existing && change && change.before!==incoming;
@@ -98,12 +90,13 @@ function ProductChange({row,completed,uploadId,categories,editable}: {row:Detail
     return <Fragment><TableRow>
         <TableCell className="min-w-64 max-w-lg whitespace-normal py-4 pl-4"><div className="flex items-center gap-4"><div className="admin-product-cover" aria-label={row.cover && failedCover!==row.cover ? undefined : 'Фото отсутствует'}>{row.cover && failedCover!==row.cover ? <img src={row.cover} alt="" loading="lazy" onError={()=>setFailedCover(row.cover!)}/> : <ProductImagePlaceholder/>}</div><div className="min-w-0"><div className="line-clamp-2 font-medium" title={row.name}>{row.productUrl ? <a href={row.productUrl} target="_blank" rel="noreferrer" className="hover:underline underline-offset-4">{row.name}</a> : row.name}</div><div className="mt-1 text-sm text-muted-foreground">{row.sku || 'Артикул не указан'}</div></div></div></TableCell>
         <TableCell className="text-right">{metric('price',row.price)}</TableCell><TableCell className="text-right">{metric('availability',row.stock[0])}</TableCell><TableCell className="text-right">{metric('stock_free',row.stock[1])}</TableCell><TableCell className="text-right">{metric('stock_transit',row.stock[2])}</TableCell>
-        <TableCell><Badge variant={row.operation==='existing_untouched' ? 'outline' : 'secondary'} className={row.operation==='existing_untouched' ? 'text-muted-foreground' : undefined}>{label}</Badge></TableCell>
+        <TableCell><span className="inline-flex items-center gap-2 whitespace-nowrap text-sm"><span className={`size-2 shrink-0 rounded-full ${outcome.tone}`} aria-hidden="true"/>{label}</span></TableCell>
         <TableCell className="pr-4">{hasDetails && <Button variant="ghost" aria-expanded={expanded} aria-label={'Подробности: '+row.name} onClick={()=>setExpanded(value=>!value)}>{expanded ? 'Скрыть' : 'Подробнее'}</Button>}</TableCell>
-    </TableRow>{expanded && <TableRow className="bg-muted/30"><TableCell colSpan={7} className="whitespace-normal p-0"><div className="py-4 text-sm text-muted-foreground">{reasonText(row)}{row.changes.currency && <p className="mt-2">Валюта: {value(row.changes.currency.before)} → {value(row.changes.currency.after)}</p>}</div>{canDecide && <AssortmentDecision row={row} uploadId={uploadId} categories={categories}/>}</TableCell></TableRow>}</Fragment>;
+    </TableRow>{expanded && <TableRow className="bg-muted/30"><TableCell colSpan={7} className="whitespace-normal p-0"><div className="price-product-details admin-type"><p data-admin-text="prose">{reasonText(row)}</p>{row.changes.currency && <p data-admin-text="body">Валюта: {value(row.changes.currency.before)} → {value(row.changes.currency.after)}</p>}{canDecide && <AssortmentDecision row={row} uploadId={uploadId} categories={categories}/>}</div></TableCell></TableRow>}</Fragment>;
 }
 
-export default function CatalogPrice({ upload, details, history, section='upload', comparison, photoQueue, release, sourceHealth=[], priceToday='' }: { priceToday?:string; sourceHealth?:{source:string;label:string;at:string|null;priceDate:string|null;stale:boolean}[]; upload: PriceUpload | null; details: Detail[]; history: PriceUpload[]; section?:PriceSection; comparison?:{quickCounts?:Record<string,number>;anomaly?:string;anomalies?:{key:string;label:string;count:number}[];total:number;page:number;lastPage:number;search:string;operation:string;membership?:string;baseline?:{id:string;name:string}|null;appearedCount?:number;missingCount?:number;category?:string;subcategory?:string;categories?:{id:number;name:string;parentId:number|null}[];reason?:string;groups?:{key:string;count:number;operation:string;rule?:string|null;issues:string[]}[]}; photoQueue?:PhotoQueueProps|null;release?:ReleasePreview|null }) {
+export default function CatalogPrice({ upload, details, history, navigation, comparison, photoQueue, release, sourceHealth=[], priceToday='' }: { navigation:PriceNavigation; priceToday?:string; sourceHealth?:{source:string;label:string;at:string|null;priceDate:string|null}[]; upload: PriceUpload | null; details: Detail[]; history: PriceUpload[]; section?:PriceSection; comparison?:{quickCounts?:Record<string,number>;anomaly?:string;anomalies?:{key:string;label:string;count:number}[];total:number;page:number;lastPage:number;search:string;operation:string;membership?:string;baseline?:PriceFileReference|null;appearedCount?:number;missingCount?:number;category?:string;subcategory?:string;categories?:{id:number;name:string;parentId:number|null}[];reason?:string;groups?:{key:string;count:number;operation:string;rule?:string|null;issues:string[]}[]}; photoQueue?:PhotoQueueProps|null;release?:ReleasePreview|null }) {
+    const section=navigation.section;
     const [footerActionHost,setFooterActionHost]=useState<HTMLDivElement|null>(null);
     const [refreshingPhotos,setRefreshingPhotos]=useState(false);
     const [search,setSearch]=useState(comparison?.search || '');
@@ -148,12 +141,12 @@ export default function CatalogPrice({ upload, details, history, section='upload
         return ()=>clearTimeout(timer);
     },[search,upload?.id,section,operation,comparison?.search,comparison?.membership,comparison?.category,comparison?.subcategory,comparison?.anomaly]);
     const form = useForm<{file: File | null; price_date: string}>({file: null, price_date: ''});
-    const action = useForm({safety_ack: ''});
-    useEffect(()=>action.setData('safety_ack',''),[upload?.safety?.token]);
-    const busy = !!upload && ['queued', 'preparing', 'applying'].includes(upload.status);
+    const action = useForm({preview_token: upload?.safety?.token || ''});
+    useEffect(()=>action.setData('preview_token',upload?.safety?.token || ''),[upload?.id,upload?.safety?.token]);
+    const busy = !!upload && ['queued', 'preparing', 'applying', 'cancel_requested'].includes(upload.status);
     useEffect(() => {
         if (!busy) return;
-        const timer = setInterval(() => router.reload({only: ['upload', 'details', 'comparison', 'photoQueue','release']}), 4000);
+        const timer = setInterval(() => router.reload({only: ['upload', 'details', 'comparison', 'photoQueue','release','section','navigation']}), 4000);
         return () => clearInterval(timer);
     }, [busy, upload?.id]);
     const summary = upload?.summary;
@@ -164,15 +157,16 @@ export default function CatalogPrice({ upload, details, history, section='upload
                 {section==='result' && <div ref={setFooterActionHost}/>}
                 {section==='photos' && photoQueue && <Button variant="outline" disabled={refreshingPhotos} onClick={()=>{setRefreshingPhotos(true);router.get(`/admin/catalog-prices/${upload.id}`,{section:'photos',...photoQueue.filters},{preserveState:true,preserveScroll:true,replace:true,onFinish:()=>setRefreshingPhotos(false)});}}>{refreshingPhotos ? 'Обновляем список…' : 'Обновить список фото'}</Button>}
                 {section==='upload'  && <Button asChild><Link href={`/admin/catalog-prices/${upload.id}?section=compare`}>К сравнению</Link></Button>}
-                {section==='compare' && (summary && !busy && ['ready','completed'].includes(upload.status) ? <Button asChild><Link href={`/admin/catalog-prices/${upload.id}?section=apply`}>К применению</Link></Button> : <Button disabled>К применению</Button>)}
-                {section==='apply' && (upload.status==='completed' ? <Button asChild><Link href={`/admin/catalog-prices/${upload.id}?section=photos`}>К фотографиям</Link></Button> : <Button disabled={upload.status!=='ready' || action.processing || !!upload.safety?.blocked.length || (!!upload.safety?.warnings.length && action.data.safety_ack!==upload.safety.token)} onClick={()=>action.post(`/admin/catalog-prices/${upload.id}/run`)}>{busy ? 'Обрабатываем…' : action.processing ? 'Запускаем…' : 'Применить прайс'}</Button>)}
+                {section==='compare' && (navigation.steps.apply.enabled && !busy ? <Button asChild><Link href={`/admin/catalog-prices/${upload.id}?section=apply`}>К применению</Link></Button> : <Button disabled>К применению</Button>)}
+                {section==='apply' && (upload.status==='completed' ? <Button asChild><Link href={`/admin/catalog-prices/${upload.id}?section=photos`}>К фотографиям</Link></Button> : <Button disabled={upload.status!=='ready' || action.processing || !!upload.safety?.blocked.length} onClick={()=>action.post(`/admin/catalog-prices/${upload.id}/run`)}>{busy ? 'Обрабатываем…' : action.processing ? 'Запускаем…' : 'Применить прайс'}</Button>)}
+                {section==='apply' && upload.status==='completed' && <Button variant="outline" asChild><Link href={`/admin/catalog-prices/${upload.id}?section=result`}>К результату без фото</Link></Button>}
                 {section==='photos' && (upload.status==='completed' ? <Button asChild><Link href={`/admin/catalog-prices/${upload.id}?section=result`}>К результату</Link></Button> : <Button variant="outline" asChild><Link href={`/admin/catalog-prices/${upload.id}?section=apply`}>Сначала применить прайс</Link></Button>)}
                 </div>
             </nav>
     ) : <div className="flex justify-end">
         <Button type="submit" form="price-upload-form" disabled={form.processing || !form.data.file || !form.data.price_date}>{form.processing ? <Loader2 className="animate-spin"/> : <Upload/>}{form.processing ? 'Подождите…' : 'Проверить прайс'}</Button>
     </div>;
-    return <AdminLayout workspaceScroll footer={footer} navigation={upload ? <CatalogPriceStepper id={upload.id} section={section} status={upload.status} hasSummary={!!summary}/> : <CatalogPriceStepper hasSummary={false}/>} description={!upload ? 'Обновите цены и остатки из Excel. Новые товары сохранятся черновиками.' : undefined} title={upload ? upload.name : 'Обновить прайс'} back={{ href: upload ? '/admin/catalog-prices' : '/admin/products', label: upload ? 'К загрузкам прайса' : 'К товарам' }}>
+    return <AdminLayout workspaceScroll footer={footer} navigation={<CatalogPriceStepper id={upload?.id} navigation={navigation}/>} description={!upload ? 'Обновите цены и остатки из Excel. Новые товары сохранятся черновиками.' : undefined} title={upload ? (section === 'compare' ? 'Сравнение прайсов' : upload.name) : 'Обновить прайс'} back={{ href: upload ? '/admin/catalog-prices' : '/admin/products', label: upload ? 'К загрузкам прайса' : 'К товарам' }}>
         <div className="admin-price-page">
         {!upload ? <>
 
@@ -184,34 +178,27 @@ export default function CatalogPrice({ upload, details, history, section='upload
                     {Object.entries(form.errors).filter(([key]) => key !== 'file' && key !== 'price_date').map(([key, error]) => <p key={key} role="alert" className="text-sm text-destructive">{error}</p>)}
                 </form>
             </section>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">{sourceHealth.map(source=><Card key={source.source} className="admin-source-health gap-2"><p className="text-sm font-medium">{source.label}</p><Badge variant={source.stale ? 'destructive' : 'secondary'}>{source.stale ? 'Проверьте актуальность' : 'Недавно обновлён'}</Badge><p className="text-xs text-muted-foreground">Обновлён: {source.at ? new Date(source.at).toLocaleString('ru-RU') : 'ещё не было'} · Дата прайса: {source.priceDate || 'не указана'}.</p></Card>)}</div>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">{sourceHealth.map(source=><Card key={source.source} className="admin-source-health gap-2"><p className="text-sm font-medium">{source.label}</p><p className="text-xs text-muted-foreground">Обновлён: {source.at ? new Date(source.at).toLocaleString('ru-RU') : 'ещё не было'} · Дата прайса: {source.priceDate || 'не указана'}.</p></Card>)}</div>
             {history.length > 0 && <section className="admin-surface mt-4" aria-labelledby="price-history-heading"><div className="admin-section-heading"><h2 id="price-history-heading">Последние загрузки</h2></div>
-                <div className="admin-table-wrap"><Table aria-label="История загрузок прайса"><TableHeader><TableRow><TableHead>Файл</TableHead><TableHead>Дата</TableHead><TableHead className="text-right">Статус</TableHead></TableRow></TableHeader>
+                <div className="admin-table-wrap"><Table aria-label="История загрузок прайса"><TableHeader><TableRow><TableHead>Файл</TableHead><TableHead>Дата</TableHead><TableHead className="text-right">Статус</TableHead><TableHead><span className="sr-only">Действия</span></TableHead></TableRow></TableHeader>
                     <TableBody>{history.map(item => <TableRow key={item.id}>
-                        <TableCell className="font-medium"><Link className="underline-offset-4 hover:underline" href={`/admin/catalog-prices/${item.id}`}>{item.name}</Link></TableCell>
+                        <TableCell className="font-medium"><Link className="underline-offset-4 hover:underline" href={`/admin/catalog-prices/${item.id}`}>{item.name}</Link>{item.mode==='partial'&&<span className="ml-2 text-xs text-muted-foreground">Из помощника · выбранные товары</span>}</TableCell>
                         <TableCell><time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString('ru-RU')}</time></TableCell>
                         <TableCell className="text-right"><Badge variant="outline" className={['ready','completed'].includes(item.status) ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : item.status==='failed' ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-300' : item.status==='stale' ? 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300' : ['preparing','applying'].includes(item.status) ? 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-300' : 'text-muted-foreground'}>{states[item.status] || item.status}</Badge></TableCell>
+                        <TableCell>{item.status==='completed'&&<Button variant="outline" size="sm" asChild><a href={`/admin/catalog-prices/${item.id}?section=photos`} target="_blank" rel="noopener noreferrer">Фотографии</a></Button>}<Button type="button" variant="ghost" size="sm" disabled={action.processing||item.status==='applying'||item.status==='cancel_requested'} onClick={()=>{const message=item.status==='completed'?'Архивировать прайс? Товары, цены и история сохранятся.':'Удалить неприменённый прайс? Товары и цены не изменятся.';if(window.confirm(message))action.delete('/admin/catalog-prices/'+item.id);}}>{item.status==='completed'?'Архивировать':item.status==='preparing'?'Отменить':'Удалить'}</Button></TableCell>
                     </TableRow>)}</TableBody>
                 </Table></div>
             </section>}
         </> : <>
             
             {section==='result' && <section className="price-result-panel">{!release && <h2>Прайс применён</h2>}{release && <CatalogRelease title="Прайс применён" preview={release} uploadId={upload.id} actionHost={footerActionHost}/>}</section>}
-            {section==='apply' && <section className={upload.status === 'ready' ? 'price-apply-layout space-y-4' : 'price-stage-panel rounded-xl border bg-card p-4'} aria-label="Подтверждение обновления каталога" data-price-apply="true">
+            {section==='apply' && <section className="price-review-workspace space-y-4" aria-label="Подтверждение обновления каталога">
                 <h2 className={upload.status==='ready' ? 'sr-only' : undefined}>{upload.status==='completed' ? 'Обновление завершено' : busy ? 'Обрабатываем прайс' : upload.status==='stale' ? 'Нужно обновить сравнение' : upload.status==='failed' ? 'Проверка не завершена' : 'Применить этот прайс?'}</h2>
                 {Object.values(action.errors).map((error,index)=><p key={index} role="alert" className="my-4 text-sm text-destructive">{error}</p>)}
-                {upload.status==='ready' && upload.safety && (!!upload.safety.blocked.length || !!upload.safety.warnings.length) && <div className="admin-surface space-y-4">{upload.safety.blocked.map(text=><p key={text} role="alert" className="text-sm text-destructive">{text}</p>)}{upload.safety.warnings.map(text=><p key={text} className="text-sm">{text}</p>)}{!!upload.safety.warnings.length && !upload.safety.blocked.length && <label className="flex items-start gap-2 text-sm"><Checkbox checked={action.data.safety_ack===upload.safety.token} onCheckedChange={checked=>action.setData('safety_ack',checked===true ? upload.safety!.token : '')}/>Я проверил предупреждения: файл полный, данные можно применить.</label>}</div>}
-                {upload.status==='ready' && summary && <><section className="admin-surface"><h2>Изменения в каталоге</h2><p className="text-sm">Обновятся {summary.storefront_changed ?? '—'} опубликованных товаров. Остатки обнулятся у {summary.stock_cleared_missing ?? '—'} позиций, отсутствующих в новом файле. Товары не удаляются.</p><p className="mt-2 text-xs text-muted-foreground">Названия, категории, фотографии и публикация сохраняются. Новые товары — черновики.</p></section>
-                    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                        {[
-                            {key:'absent',tone:'bg-amber-500',count:comparison?.missingCount ?? 0,title:'Нет в новом прайсе',description:'Строки предыдущего прайса, которых нет в новом. Товары не удаляются.'},
-                            {key:'updated',tone:'bg-blue-500',count:summary.updated || 0,title:'Обновятся',description:'Цены и остатки существующих товаров.'},
-                            {key:'created_drafts',tone:'bg-emerald-500',count:summary.created_drafts || 0,title:'Новые черновики',description:'Появятся на сайте после публикации.'},
-                            {key:'existing_untouched',tone:'bg-muted-foreground/50',count:summary.existing_untouched || 0,title:'Без изменений',description:'Цена и остатки совпадают.'},
-                            {key:'skipped',tone:'bg-muted-foreground/50',count:(summary.held || 0)+(summary.excluded || 0)+(summary.request_only || 0),title:'Пропущены',description:'По правилам ассортимента или из-за ошибок. Откройте причины.'},
-                        ].map(item=><Link key={item.key} href={`/admin/catalog-prices/${upload.id}?section=compare&${item.key==='absent' ? 'membership=missing' : 'operation='+item.key}`} className="price-apply-metric rounded-xl border bg-card p-4 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"><span className="flex items-start justify-between gap-4"><span className="flex items-center gap-2 text-sm font-medium"><span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${item.tone}`}/>{item.title}</span><strong className="text-xl leading-7 tabular-nums">{item.count.toLocaleString('ru-RU')}</strong></span><span className="mt-2 block text-xs text-muted-foreground">{item.description}</span></Link>)}
-                    </div>
-                    {comparison?.anomalies?.some(item=>item.count>0) && <aside className="admin-surface" aria-label="Требует внимания"><h3 className="text-base font-semibold">Проверьте перед обновлением</h3><div className="-mx-2 -mb-2 mt-2 space-y-1">{comparison.anomalies.filter(item=>item.count>0).map(item=>{const Icon=anomalyIcons[item.key] || TriangleAlert;return <Link key={item.key} href={`/admin/catalog-prices/${upload.id}?section=compare&anomaly=${item.key}`} className="flex min-h-9 items-center justify-between gap-4 rounded-md px-2 py-2 text-sm transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"><span className="flex items-center gap-2"><Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true"/>{item.label}</span><Badge variant="secondary" className="tabular-nums">{item.count.toLocaleString('ru-RU')}</Badge></Link>})}</div></aside>}
+                {upload.status==='ready' && upload.safety && (!!upload.safety.blocked.length || !!upload.safety.warnings.length) && <div className="admin-surface space-y-4">{upload.safety.blocked.map(text=><p key={text} role="alert" className="text-sm text-destructive">{text}</p>)}{upload.safety.warnings.map(text=><p key={text} className="text-sm">{text}</p>)}</div>}
+                {upload.status==='ready' && summary && <>
+                    <PriceReviewSources key={upload.id} current={upload} baseline={comparison?.baseline} missing={comparison?.missingCount} appeared={comparison?.appearedCount}/>
+                    <PriceApplyPlan id={upload.id} summary={summary} anomalies={comparison?.anomalies}/>
                 </>}
                 {busy && <p role="status" className="mt-2 flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin"/>{upload.status==='applying' ? 'Сохраняем цены, остатки и новые черновики.' : 'Проверяем данные перед обновлением.'} Страница обновится автоматически.</p>}
                 {['stale','failed'].includes(upload.status) ? <div className="mt-2 flex max-w-2xl flex-col items-start gap-4"><p role="status" className="text-sm leading-5 text-muted-foreground">{upload.status==='stale' ? 'После проверки изменились каталог или правила импорта. Пересчитайте изменения перед применением — загружать файл заново не нужно.' : upload.error || 'Не удалось завершить проверку. Попробуйте ещё раз.'}</p><Button disabled={action.processing} onClick={()=>action.post(`/admin/catalog-prices/${upload.id}/refresh`)}><RefreshCw className="size-4"/>{action.processing ? 'Запускаем проверку…' : upload.status==='stale' ? 'Обновить сравнение' : 'Повторить проверку'}</Button></div> : upload.error && <p role="alert" className="mt-2 text-sm text-destructive">{upload.error}</p>}
@@ -219,25 +206,20 @@ export default function CatalogPrice({ upload, details, history, section='upload
             </section>}
             {section==='compare' && (busy || upload.error || ['failed','stale'].includes(upload.status) || !summary) && <section className="price-stage-panel rounded-xl border bg-card p-4" aria-label="Обработка прайса">
                 <div role="status" aria-live="polite" className="flex items-center gap-4 font-medium">{busy && <Loader2 className="size-5 animate-spin motion-reduce:animate-none"/>}{states[upload.status] || 'Готовим сравнение'}</div>
-                {busy && <p className="mt-2 text-sm text-muted-foreground">{upload.status==='queued' ? 'Файл загружен. Ожидаем запуск проверки.' : upload.status==='preparing' ? 'Читаем строки Excel и сравниваем товары с каталогом.' : 'Сохраняем проверенные изменения.'} Страница обновляется автоматически. Можно вернуться позже — загрузка сохранена.</p>}
+                {busy && <p className="mt-2 text-sm text-muted-foreground">{upload.status==='queued' ? 'Файл загружен. Ожидаем запуск проверки.' : upload.status==='preparing' ? 'Читаем строки Excel и сравниваем товары с каталогом.' : upload.status==='cancel_requested' ? 'Ожидаем остановки обработки файла.' : 'Сохраняем проверенные изменения.'} Страница обновляется автоматически. Можно вернуться позже — загрузка сохранена.</p>}
                 {upload.error && <p role="alert" className="mt-2 text-sm text-destructive">{upload.error}</p>}
                 {['failed','stale'].includes(upload.status) && <Button className="mt-4" disabled={action.processing} onClick={()=>action.post(`/admin/catalog-prices/${upload.id}/refresh`)}><RefreshCw/>Повторить проверку</Button>}
                 {!busy && !summary && !['failed','stale'].includes(upload.status) && <p className="mt-2 text-sm text-muted-foreground">Результат сравнения пока недоступен. <button className="underline" onClick={()=>router.reload()}>Обновить статус</button></p>}
             </section>}
-            {section === 'compare' && summary && !busy && <section className="price-stage-panel space-y-4" aria-label="Подробности изменений">
-                <div className="space-y-4">
-                    <CatalogToolbar filter={<PhotoCatalogFilter categories={categories} category={comparison?.category || ''} subcategory={comparison?.subcategory || ''} onChange={(category,subcategory)=>updateFilters({category,subcategory})}/>} search={search} onSearch={setSearch} onSubmit={()=>compare()} total={comparison?.total || 0} onReset={()=>{setSearch('');updateFilters({compare_search:'',operation:'',membership:'',anomaly:'',category:'',subcategory:''});}}/>
-                    <nav aria-label="Быстрые фильтры прайса" className="admin-quick-filters flex flex-wrap gap-2">
-                        {[{value:'',label:'Все'},{value:'updated',label:'С изменениями'},{value:'existing_untouched',label:'Без изменений'},{value:'created_drafts',label:'Новые'},{value:'skipped',label:'Пропущенные'}].map(item=>{
-                            const selected=operation===item.value && !comparison?.membership && !comparison?.anomaly && (item.value!=='' || comparison?.category!=='0');
-                            return <Button key={item.value} type="button" variant={selected ? 'secondary' : 'ghost'} aria-pressed={selected} onClick={()=>updateFilters({operation:item.value,membership:'',anomaly:'',...(item.value==='' ? {category:'',subcategory:''} : {})})}>{item.label}<span className="text-muted-foreground tabular-nums">{(comparison?.quickCounts?.[item.value || 'all'] ?? 0).toLocaleString('ru-RU')}</span></Button>;
-                        })}
-                    <Button type="button" variant={comparison?.category==='0' ? 'secondary' : 'ghost'} aria-pressed={comparison?.category==='0'} onClick={()=>updateFilters({category:comparison?.category==='0' ? '' : '0',subcategory:'',operation:'',membership:'',anomaly:''})}>Без категории<span className="text-muted-foreground tabular-nums">{(comparison?.quickCounts?.uncategorized ?? 0).toLocaleString('ru-RU')}</span></Button>
-                    </nav>
-                    {(comparison?.membership || comparison?.anomaly || ['held','excluded','request_only'].includes(operation)) && <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><span>{comparison?.anomaly ? comparison.anomalies?.find(item=>item.key===comparison.anomaly)?.label || 'Особое условие' : comparison?.membership ? comparison.membership==='missing' ? 'Нет в новом прайсе' : 'Появились в прайсе' : operations[operation] || ''}</span><Button variant="ghost" onClick={()=>updateFilters({operation:'',membership:'',anomaly:''})}>Сбросить фильтр</Button></div>}              {comparison?.membership==='missing' && <p className="text-sm text-muted-foreground">Эти позиции были в предыдущем прайсе, а в новом отсутствуют. Товары сохраняются. {upload.status==='completed' ? 'Устаревшее наличие этого источника снято при применении прайса.' : 'При применении прайса устаревшее наличие этого источника будет снято.'}</p>}
+            {section === 'compare' && summary && !busy && <section className="price-review-workspace space-y-4" aria-label="Подробности изменений">
+                <div className="price-review-results">
 
-                    {!visibleRows.length ? <Empty className="border"><EmptyHeader><EmptyTitle>Нет позиций</EmptyTitle><EmptyDescription>{search ? 'По вашему запросу товаров нет.' : operation==='updated' ? 'Нет изменений цены или остатков. Можно перейти к следующему разделу.' : operation==='created_drafts' ? 'Новых товаров в этой загрузке нет.' : 'В этой группе нет строк.'}</EmptyDescription></EmptyHeader></Empty> : <div className="admin-table-wrap"><Table className="[&_th]:px-4 [&_td]:px-4 [&_th:first-child]:w-[45%]" aria-label="Сравнение прайса с каталогом"><TableHeader><TableRow><TableHead className="pl-4">Товар</TableHead><TableHead className="text-right">Цена</TableHead><TableHead className="text-right">Наличие</TableHead><TableHead className="text-right">Свободно</TableHead><TableHead className="text-right">В пути</TableHead><TableHead>Статус</TableHead><TableHead className="pr-4"><span className="sr-only">Действия</span></TableHead></TableRow></TableHeader><TableBody>{visibleRows.map(row=><ProductChange key={row.row} row={row} completed={upload.status==='completed'} uploadId={upload.id} categories={comparison?.categories || []} editable={['ready','stale'].includes(upload.status)}/>)}</TableBody></Table></div>}
-                    <div ref={sentinel} className="flex min-h-14 items-center justify-center" aria-live="polite">{loadingMore ? <span className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin"/>Загружаем товары…</span> : hasMore ? <Button variant="ghost" onClick={loadMore}>{loadError ? 'Повторить загрузку' : 'Загрузить ещё'}</Button> : visibleRows.length>0 ? <span className="text-xs text-muted-foreground">Все товары загружены · {visibleRows.length}</span> : null}</div>
+                    <PriceReviewFilters current={upload} baseline={comparison?.baseline} key={upload.id} categories={categories} category={comparison?.category} subcategory={comparison?.subcategory} operation={operation} membership={comparison?.membership} anomaly={comparison?.anomaly} counts={comparison?.quickCounts||{}} anomalies={comparison?.anomalies} hasBaseline={!!comparison?.baseline} missing={comparison?.missingCount} appeared={comparison?.appearedCount} onChange={updateFilters} hasSearch={!!search} results={<>
+                    {!visibleRows.length ? <Empty className="border"><EmptyHeader><EmptyTitle>Нет позиций</EmptyTitle><EmptyDescription>{search ? 'По вашему запросу товаров нет.' : operation==='updated' ? 'Нет изменений цены или остатков. Можно перейти к следующему разделу.' : operation==='created_drafts' ? 'Новых товаров в этой загрузке нет.' : 'В этой группе нет строк.'}</EmptyDescription></EmptyHeader></Empty> : <div className="admin-table-wrap"><Table className="[&_th]:px-4 [&_td]:px-4 [&_th:first-child]:w-[45%]" aria-label={comparison?.membership==='missing' ? 'Строки предыдущего прайса' : 'Строки нового прайса и каталог'}><TableHeader><TableRow><TableHead className="pl-4">Товар</TableHead><TableHead className="text-right">Цена</TableHead><TableHead className="text-right">Наличие</TableHead><TableHead className="text-right">Свободно</TableHead><TableHead className="text-right">В пути</TableHead><TableHead>Статус</TableHead><TableHead className="pr-4"><span className="sr-only">Действия</span></TableHead></TableRow></TableHeader><TableBody>{visibleRows.map(row=><ProductChange key={row.row} row={row} completed={upload.status==='completed'} uploadId={upload.id} categories={comparison?.categories || []} editable={['ready','stale'].includes(upload.status)}/>)}</TableBody></Table></div>}
+                    <div ref={sentinel} className="flex min-h-14 items-center justify-center" aria-live="polite">{loadingMore ? <span className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin"/>Загружаем товары…</span> : hasMore ? <Button variant="ghost" onClick={loadMore}>{loadError ? 'Повторить загрузку' : 'Загрузить ещё'}</Button> : visibleRows.length>0 ? <span className="text-xs text-muted-foreground">Все строки загружены · {visibleRows.length}</span> : null}</div>
+                    </>}>
+                        <CatalogToolbar filter={null} showTotal={false} search={search} onSearch={setSearch} onSubmit={()=>compare()} total={comparison?.total || 0} onReset={()=>{setSearch('');updateFilters({compare_search:'',operation:'',membership:'',anomaly:'',category:'',subcategory:''});}}/>
+                    </PriceReviewFilters>
                 </div>
             </section>}
             {section==='photos' && (photoQueue ? <div className="space-y-4">{upload.status!=='completed' && <p className="mb-4 text-sm text-muted-foreground">Поиск фото для новых товаров начнётся после создания черновиков.</p>}<PhotoQueueContent {...photoQueue} baseUrl={`/admin/catalog-prices/${upload.id}`} embedded/></div> : <p className="price-stage-panel text-sm text-muted-foreground">Для этого файла ещё нет результатов поиска фото. Сначала завершите проверку прайса.</p>)}

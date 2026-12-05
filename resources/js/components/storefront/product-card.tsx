@@ -1,6 +1,5 @@
-import { ProgressiveProductImage } from './progressive-product-image';
-import { productImage, fillProductImageBackground } from '@/lib/product-image';
-import { ProductPlaceholder } from './product-placeholder';
+import { ProductCoverMedia } from './product-cover-media';
+import { fillProductImageBackground } from '@/lib/product-image';
 import { ProductAction, ProductStock } from './product-purchase';
 import { useState, type ReactNode } from 'react';
 import { Link } from '@inertiajs/react';
@@ -23,8 +22,7 @@ function ProductCover({ images, previews, backgrounds, title, tone, url, brand, 
             setActive(Math.max(0, Math.min(images.length - 1, Math.floor((event.clientX - rect.left) / rect.width * images.length))));
         }} onPointerLeave={event => { if (event.pointerType === 'mouse') setActive(0); }}>
         <Link href={url} className="storefront-product-cover-link" aria-label={title}>
-            {!placeholder && <ProgressiveProductImage key={image} className="storefront-product-gallery-image" src={productImage(image, 'card')} preview={previews?.[image]} background={backgrounds?.[image]} alt={title + (images.length > 1 ? ' — фото ' + (active + 1) : '')} loading="lazy" onError={() => setFailed(previous => previous.includes(image) ? previous : [...previous, image])} />}
-            {placeholder && <ProductPlaceholder brand={brand} category={category} />}
+            <ProductCoverMedia key={image} image={placeholder ? null : image} className="storefront-product-gallery-image" preview={previews?.[image]} background={backgrounds?.[image]} brand={brand} category={category} alt={title + (images.length > 1 ? ' — фото ' + (active + 1) : '')} loading="lazy" onError={() => setFailed(previous => previous.includes(image) ? previous : [...previous, image])} />
         </Link>
         {images.length > 1 && <div className="storefront-product-gallery-controls" data-dark={darkBackground} role="group" aria-label="Фотографии товара">
             {images.map((source, index) => <button key={source} type="button" aria-label={'Фото ' + (index + 1) + ' из ' + images.length} aria-pressed={active === index}
@@ -40,7 +38,7 @@ function ProductCover({ images, previews, backgrounds, title, tone, url, brand, 
 }
 
 /** Карточка каталога; действие передаётся отдельно от представления товара. */
-export function ProductCard({ product, action, variant = 'standard' }: { product: Product; action?: ReactNode; variant?: 'standard' | 'compact' }) {
+export function ProductCard({ product, action, variant = 'standard', onPreview }: { product: Product; action?: ReactNode; variant?: 'standard' | 'compact'; onPreview?: () => void }) {
     const title = product.name.split(/\s+формат поставки\s*[-—:]?/i)[0];
     const delivery = product.name.match(/формат поставки\s*[-—:]?\s*(.+?)(?:\s*\(вкл\.|$)/i)?.[1];
     const images = [...new Set([product.image, ...(product.images ?? [])].filter((image): image is string => !!image?.trim()))];
@@ -48,7 +46,7 @@ export function ProductCard({ product, action, variant = 'standard' }: { product
         {variant === 'standard' && <ProductCover key={JSON.stringify(images)} images={images} previews={product.imagePreviews} backgrounds={product.imageBackgrounds} category={product.category} brand={product.brand} title={product.imageAlt || title} tone={product.categoryTone} url={product.url} />}
         <CardHeader className="storefront-product-header">
             {product.category && <p className="storefront-product-category">{product.category}</p>}
-            <h3><Link href={product.url}>{title}</Link></h3>
+            <h3>{onPreview ? <button type="button" className="storefront-product-preview-trigger" onClick={onPreview}>{title}</button> : <Link href={product.url}>{title}</Link>}</h3>
         </CardHeader>
         {(product.brand || product.sku || delivery) && <CardContent className="storefront-product-details"><dl>{product.brand && <div><dt>Бренд</dt><dd>{product.brand}</dd></div>}{product.sku && <div><dt>Артикул</dt><dd>{product.sku}</dd></div>}{delivery && <div><dt>Поставка</dt><dd>{delivery}</dd></div>}</dl></CardContent>}
         <CardFooter className="storefront-product-purchase">

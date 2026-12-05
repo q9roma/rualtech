@@ -9,6 +9,11 @@ class CatalogPhotoAssignment
 {
     public function assign(int $id): bool
     {
+        return \Illuminate\Support\Facades\Cache::lock('catalog-photo-assignment',30)->block(5,fn()=>$this->assignLocked($id));
+    }
+
+    private function assignLocked(int $id): bool
+    {
         return DB::transaction(function () use ($id) {
             $candidate = DB::table('catalog_photo_tasks')->find($id);
             if (!$candidate) return false;
@@ -29,10 +34,18 @@ class CatalogPhotoAssignment
             }
             $images = $result['images'] ?? [];
             $confirmed = in_array($result['manual_review']['decision'] ?? '', ['accept', 'accept_all', 'accept_match'], true);
+            if(str_starts_with($task->upload_id,'web:') && !$confirmed){
+                $shared=false;
+                foreach($images as &$image)if(isset($image['file']) && DB::table('catalog_approved_media')->where('product_id','!=',$product->id)->where('images','like','%'.$image['file'].'%')->exists()){$image['identity']='review';$image['flags'][]='shared_across_models';$shared=true;}
+                unset($image);
+                if($shared){$result['images']=$images;$result['review_reason']='Такое изображение уже назначено другой модели. Проверьте совпадение.';DB::table('catalog_photo_tasks')->where('id',$id)->update(['status'=>'review','result'=>json_encode($result,JSON_UNESCAPED_UNICODE),'updated_at'=>now()]);return false;}
+            }
+
+            if($upload?->mode==='partial' && !$confirmed)return false;
             if (!$images || collect($images)->contains(fn ($image) => !ApprovedProductMedia::valid($image) || (!$confirmed && ($image['identity'] ?? '') !== 'confirmed'))) return false;
             if (!ApprovedProductMedia::files($product)) {
                 DB::table('catalog_approved_media')->updateOrInsert(['product_id' => $product->id], [
-                    'origin' => 'automatic', 'task_id' => $id, 'user_id' => null,
+                    'origin' => 'automatic', 'task_id' => $id, 'user_id' => $payload['web_user_id'] ?? null,
                     'identity' => $task->payload, 'images' => json_encode($images, JSON_UNESCAPED_UNICODE),
                     'created_at' => now(), 'updated_at' => now(),
                 ]);
@@ -40,7 +53,7 @@ class CatalogPhotoAssignment
                     'product_id' => $product->id, 'kind' => 'photos_assigned', 'changes' => '{}',
                     'context' => json_encode(['task_id' => $id, 'origin' => 'automatic']),
                     'source' => $upload?->source_profile, 'batch_id' => $upload?->summary['batch_id'] ?? null,
-                    'user_id' => null, 'created_at' => now(),
+                    'user_id' => $payload['web_user_id'] ?? null, 'created_at' => now(),
                 ]);
             }
             DB::table('catalog_photo_tasks')->where('id', $id)->update(['status' => 'preserved', 'available_at' => null, 'updated_at' => now()]);

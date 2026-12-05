@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Input } from '@/components/ui/input';
 
 type Suggestion = { label: string; city: string; street: string; postcode: string };
-export function AddressSuggest({ id, value, onChange, onSelect, city = '', cities = false, invalid = false }: {
+export function AddressSuggest({ id, value, onChange, onSelect, city = '', cities = false, invalid = false, required = true }: {
     id: string; value: string; onChange: (value: string) => void; onSelect: (value: Suggestion) => void;
-    city?: string; cities?: boolean; invalid?: boolean;
+    city?: string; cities?: boolean; invalid?: boolean; required?: boolean;
 }) {
     const [focused, setFocused] = useState(false);
     const [items, setItems] = useState<Suggestion[]>([]);
@@ -40,7 +40,7 @@ export function AddressSuggest({ id, value, onChange, onSelect, city = '', citie
     }, [value, city, cities, focused]);
     const choose = (item: Suggestion) => { selected.current = cities ? item.city : item.street; onSelect(item); setFocused(false); setItems([]); setStatus(''); };
     return <div className="address-suggest">
-        <Input id={id} name={id} required maxLength={cities ? 100 : 255} autoComplete="off" value={value} aria-invalid={invalid}
+        <Input id={id} name={id} required={required} maxLength={cities ? 100 : 255} autoComplete="off" value={value} aria-invalid={invalid} aria-describedby={invalid ? `${id}-error` : undefined}
             role="combobox" aria-autocomplete="list" aria-expanded={focused && items.length > 0} aria-controls={`${id}-suggestions`} aria-activedescendant={active >= 0 ? `${id}-suggestion-${active}` : undefined}
             onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onChange={e => onChange(e.target.value)}
             onKeyDown={e => { if (e.key === 'Escape') setFocused(false); if (items.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); setActive(i => (i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length); } if (e.key === 'Enter' && active >= 0 && focused && items[active]) { e.preventDefault(); choose(items[active]); } }} />

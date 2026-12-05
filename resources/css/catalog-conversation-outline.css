@@ -1,0 +1,16 @@
+/* Only the message viewport owns the rail; import context and composer are siblings. */
+.catalog-chat-history-frame { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; }
+
+
+.catalog-outline-tooltip[data-slot='tooltip-content'] { max-width: min(300px, calc(100vw - 48px)); white-space: normal; overflow-wrap: anywhere; font-size: var(--admin-text-body,14px); line-height: 20px; font-weight: 400; }
+
+/* Equal insets and flex centering use the visible history frame, never the long scroll content. */
+.catalog-outline { position: absolute; z-index: 10; left: calc(var(--chat-content-inset, 24px) - 6px); top: 24px; bottom: 24px; width: 24px; min-height: 0; padding: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: center; }
+.catalog-outline-rail { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; max-height: 100%; overflow-y: auto; scrollbar-width: none; pointer-events: auto; }
+.catalog-outline-rail::-webkit-scrollbar { display: none; }
+.catalog-outline-tick { flex: 0 0 28px; width: 24px; min-height: 28px; display: grid; place-items: center; padding: 0; border: 0; background: transparent; border-radius: var(--radius); cursor: pointer; }
+.catalog-outline-tick > span { justify-self: start; margin-left: 6px; display: block; width: 12px; height: 2px; border-radius: 2px; background: var(--muted-foreground); opacity: .45; transition: width 150ms, opacity 150ms; }
+.catalog-outline-tick:hover > span, .catalog-outline-tick:focus-visible > span { width: 18px; opacity: 1; background: var(--foreground); }
+.catalog-outline-tick:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+[data-outline-turn] { scroll-margin-block: 24px; }
+[data-outline-turn]:focus { outline: 2px solid var(--ring); outline-offset: 8px; border-radius: var(--radius); }

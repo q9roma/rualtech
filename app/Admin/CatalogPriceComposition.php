@@ -8,8 +8,10 @@ class CatalogPriceComposition
 {
     public static function compare(CatalogPriceUpload $upload, array $current): array
     {
-        $previous=CatalogPriceUpload::where('source_profile',$upload->source_profile)->where('status','completed')
-            ->where('created_at','<',$upload->created_at)->orderByDesc('created_at')->first();
+        $query=CatalogPriceUpload::where('mode','full')->where('source_profile',$upload->source_profile)->where('status','completed')->where('id','!=',$upload->id);
+        $previous=array_key_exists('baseline_id',$upload->summary??[])
+            ? $query->where('id',$upload->summary['baseline_id'])->first()
+            : $query->where('created_at','<',$upload->created_at)->orderByDesc('created_at')->orderByDesc('id')->first();
         $empty=['baseline'=>null,'appeared'=>[],'missing'=>[]];
         if (!$previous) return $empty;
         $path=$previous->directory().'/staged-products.json';
@@ -23,7 +25,7 @@ class CatalogPriceComposition
         $oldKeys=[]; $newKeys=[];
         foreach($before as $r) if($key=$identity($r)) $oldKeys[$key]=true;
         foreach($current as $r) if($key=$identity($r)) $newKeys[$key]=true;
-        return ['baseline'=>['id'=>$previous->id,'name'=>$previous->name],
+        return ['baseline'=>['id'=>$previous->id,'name'=>$previous->name,'price_date'=>$previous->price_date],
             'appeared'=>array_values(array_map(fn($r)=>$r['row'],array_filter($current,fn($r)=>($key=$identity($r)) && !isset($oldKeys[$key])))),
             'missing'=>array_values(array_filter($before,fn($r)=>($key=$identity($r)) && !isset($newKeys[$key])))];
     }

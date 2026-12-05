@@ -6,6 +6,13 @@
         @endforeach
     </nav>
     <h1>{{ $props['title'] ?? 'Алтех' }}</h1>
+    @if($page['component'] === 'about' && !empty($props['registry']))
+        <h2>{{ $props['companyAge'] }}</h2>
+        <p>Дата регистрации по ЕГРЮЛ — {{ $props['registry']['registeredOn'] }}. Источник: ФНС России.</p>
+        <h2>Реквизиты ООО «АЛТЕХ»</h2>
+        <p>ИНН {{ $props['registry']['inn'] }} · ОГРН {{ $props['registry']['ogrn'] }} · КПП {{ $props['registry']['kpp'] }}</p>
+        <a href="https://egrul.nalog.ru/">Открыть ЕГРЮЛ ФНС</a>
+    @endif
     @if(!empty($props['description']))<p>{{ $props['description'] }}</p>@endif
     @if(!empty($props['content']))<div>{!! $props['content'] !!}</div>@endif
     @if(!empty($props['service']['price']))<p>{{ $props['service']['price'] }}</p>@endif

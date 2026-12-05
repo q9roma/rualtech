@@ -160,8 +160,9 @@ def load_rows(source):
         workbook.close()
         raise ValueError('Expected one sheet; select and review a multi-sheet file explicitly')
     sheet=workbook.worksheets[0]
-    from supplier_price import HEADERS as SUPPLIER_HEADERS, load_rows as supplier_rows
-    if set([clean(v) for v in next(sheet.iter_rows(values_only=True))]) == set(SUPPLIER_HEADERS):
+    from supplier_price import HEADERS as SUPPLIER_HEADERS, load_rows as supplier_rows, is_reduced
+    headers = [clean(v) for v in next(sheet.iter_rows(values_only=True))]
+    if set(headers) == set(SUPPLIER_HEADERS) or is_reduced(headers):
         workbook.close()
         return supplier_rows(source)
     if sheet.max_row > 50001 or sheet.max_column > 9:
@@ -249,7 +250,7 @@ def main():
     args.output.mkdir(parents=True,exist_ok=True)
     profile=records[0].get('source_profile','altech-price') if records else 'altech-price'
     from supplier_price import VERSION as SUPPLIER_VERSION
-    summary={'mode':'dry-run-no-database-writes','source_profile':profile,'rules_version':SUPPLIER_VERSION if profile=='supplier-price-32' else VERSION,'created_at':datetime.now(timezone.utc).isoformat(),
+    summary={'mode':'dry-run-no-database-writes','source_profile':profile,'rules_version':SUPPLIER_VERSION if profile in ('supplier-price-32','supplier-price-25') else VERSION,'created_at':datetime.now(timezone.utc).isoformat(),
         'source_name':args.source.name,'source_sha256':hashlib.sha256(args.source.read_bytes()).hexdigest(),
         'snapshot_sha256':hashlib.sha256(args.existing.read_bytes()).hexdigest(),'sheet':sheet,
         'rows':len(records),'skipped_service_rows':len(skipped),'existing_products':len(existing),

@@ -9,6 +9,7 @@ import { Link } from '@inertiajs/react';
 import { Truck, ChevronRight, ArrowUpRight, Check, Eye, Pencil } from 'lucide-react';
 import { Page, type PageProps } from '@/components/storefront/content';
 import { ContactDialog } from '@/components/storefront/contact-dialog';
+import { EquipmentHelp } from '@/components/storefront/equipment-help';
 import { ProductAction, ProductStock, hasPrice, stockLabel } from '@/components/storefront/product-purchase';
 import type { Product } from '@/types/catalog';
 
@@ -61,7 +62,7 @@ export default function ProductPage(props: PageProps & { product: Product; relat
                     </Tabs.Content>
                 </div>
             </Tabs.Root>
-<section className="equipment-help" aria-label="Помощь с выбором оборудования"><div className="catalog-help-copy"><h2>Подберём оборудование под вашу задачу</h2><p>Проверим совместимость, уточним комплектацию и поможем выбрать подходящее решение.</p></div><ContactDialog label="Поставить задачу" secondary service={`Подбор оборудования: ${product.name}`} className="catalog-help-action" icon={<ArrowUpRight size={16} />} /></section></div>
+<EquipmentHelp service={`Подбор оборудования: ${product.name}`} /></div>
                 <aside className="shop-purchase" aria-label="Покупка товара"><div className="shop-price-group"><div className="shop-price-label">{hasPrice(product) ? 'Цена за 1 шт.' : 'Стоимость'}</div><p className="shop-price">{product.formattedPrice}</p><p className="shop-tax">{product.name.match(/вкл\.\s*(НДС\s*\d+%)/i)?.[1]?.replace(/\s+/g, ' ')?.concat(' уже в цене') || 'Окончательную стоимость подтвердит менеджер'}</p></div><div className="shop-buy-actions">{props.photoTest ? <p className="text-sm text-muted-foreground">Тестовый просмотр фотографий</p> : <><ProductAction product={product} />{product.canAddToCart && <ContactDialog label="Запросить счёт" secondary service={`Запрос счёта: ${product.sku || ''} — ${product.name}`} />}</>}</div><section className="shop-delivery" aria-label="Условия доставки">
                         <div className="shop-delivery-heading"><span className="shop-delivery-free">За наш счёт при заказе от 150 000 ₽</span></div>
                         <div className="shop-delivery-promise"><h2>Доставим<br />в течение суток</h2><Truck size={30} strokeWidth={1.25} aria-hidden="true" /></div>
@@ -71,7 +72,7 @@ export default function ProductPage(props: PageProps & { product: Product; relat
                         <p className="shop-delivery-footer">Отправляем своими курьерами или любой транспортной компанией</p>
                     </section></aside>
             </div>
-            {props.related.length > 0 && <section id="related" className="shop-related"><div className="shop-related-heading"><h2>Смотрите также</h2><Link href={categoryUrl}>Все товары категории <ArrowUpRight size={16} /></Link></div><div className="shop-related-grid">{props.related.map(item => <ProductCard key={item.id} product={item} />)}</div></section>}
+            {props.related.length > 0 && <section id="related" className="shop-related"><div className="shop-related-heading"><h2><Link className="storefront-catalog-title-link" href={categoryUrl}>{product.category || 'Смотрите также'}<ArrowUpRight size={20} aria-hidden="true" /></Link></h2></div><div className="shop-related-grid">{props.related.map(item => <ProductCard key={item.id} product={item} />)}</div></section>}
         </article>
     </Page>;
 }

@@ -1,0 +1,27 @@
+/* Blade needs render-blocking CSS as well; never compile utilities in the browser. */
+@import 'tailwindcss' source(none);
+@import './storefront-card-typography.css';
+@import './storefront-legal.css';
+@import './storefront-footer.css';
+@source '../views/frontend';
+@source '../views/layouts/frontend.blade.php';
+@source '../views/components';
+@source '../views/vendor/pagination';
+
+/* Preserve the palette configured by the former Tailwind CDN script. */
+@theme {
+    --color-green-50: #f1fdf3;
+    --color-green-100: #e0fce6;
+    --color-green-200: #c2f8ce;
+    --color-green-300: #94f1a8;
+    --color-green-400: #5ee479;
+    --color-green-500: #32d051;
+    --color-green-600: #71BE0D;
+    --color-green-700: #5a9b08;
+    --color-green-800: #4a7f07;
+    --color-green-900: #3a6306;
+}
+
+@layer base {
+    *, ::after, ::before { border-color: var(--color-gray-200, currentColor); }
+}

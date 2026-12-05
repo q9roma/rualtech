@@ -25,7 +25,7 @@ class HandleInertiaRequests extends Middleware
                         'children' => $category['children'] ?? collect(config('storefront.catalog_subcategories', [])[$category['category']] ?? [])
                             ->map(fn ($name) => ['name' => $name, 'url' => route('products.index', ['category' => $name])])->values(),
                         'url' => $category['url'] ?? route('products.index', ['category' => $category['category']])]),
-                'pages' => \App\Models\Page::where('is_active', true)->orderBy('title')
+                'pages' => \App\Models\Page::where('is_active', true)->where('slug', '!=', 'about')->orderBy('title')
                     ->get(['title', 'slug'])->map(fn ($page) => ['name' => $page->title, 'url' => route('pages.show', $page->slug)]),
             ],
             'contactUrl' => route('contact.order-service'),

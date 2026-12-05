@@ -2,7 +2,7 @@ import * as React from 'react';
 import { ScrollArea as ScrollAreaPrimitive } from 'radix-ui';
 import { cn } from '@/lib/utils';
 
-function ScrollArea({ className, children, fadeEdges = false, viewportProps, ...props }: React.ComponentProps<typeof ScrollAreaPrimitive.Root> & { fadeEdges?: boolean; viewportProps?: React.ComponentProps<typeof ScrollAreaPrimitive.Viewport> }) {
+function ScrollArea({ className, children, fadeEdges = false, orientation = 'vertical', viewportProps, viewportRef: externalViewportRef, ...props }: React.ComponentProps<typeof ScrollAreaPrimitive.Root> & { fadeEdges?: boolean; orientation?: 'vertical' | 'horizontal' | 'both'; viewportProps?: React.ComponentProps<typeof ScrollAreaPrimitive.Viewport>; viewportRef?: React.Ref<HTMLDivElement> }) {
     const viewportRef = React.useRef<HTMLDivElement>(null);
     const [edges, setEdges] = React.useState({ top: false, bottom: false });
     const updateEdges = React.useCallback(() => {
@@ -22,10 +22,12 @@ function ScrollArea({ className, children, fadeEdges = false, viewportProps, ...
         if (viewport.firstElementChild) observer.observe(viewport.firstElementChild);
         return () => observer.disconnect();
     }, [fadeEdges, children, updateEdges]);
+    const setViewportRef = React.useCallback((node: HTMLDivElement | null) => { viewportRef.current = node; if (typeof externalViewportRef === 'function') return externalViewportRef(node); if (externalViewportRef) externalViewportRef.current = node; }, [externalViewportRef]);
     const mask = fadeEdges ? `linear-gradient(to bottom, transparent, #000 ${edges.top ? '20px' : '0px'}, #000 calc(100% - ${edges.bottom ? '24px' : '0px'}), transparent)` : undefined;
     return <ScrollAreaPrimitive.Root data-slot="scroll-area" className={cn('relative', className)} {...props}>
-        <ScrollAreaPrimitive.Viewport {...viewportProps} ref={viewportRef} onScroll={fadeEdges ? updateEdges : undefined} data-slot="scroll-area-viewport" data-fade-top={fadeEdges && edges.top} data-fade-bottom={fadeEdges && edges.bottom} style={{ ...viewportProps?.style, maskImage: mask, WebkitMaskImage: mask }} className="size-full rounded-[inherit] outline-none transition-[color,box-shadow] focus-visible:ring-[3px] focus-visible:ring-ring/50">{children}</ScrollAreaPrimitive.Viewport>
-        <ScrollBar />
+        <ScrollAreaPrimitive.Viewport {...viewportProps} ref={setViewportRef} onScroll={event => { if (fadeEdges) updateEdges(); viewportProps?.onScroll?.(event); }} data-slot="scroll-area-viewport" data-fade-top={fadeEdges && edges.top} data-fade-bottom={fadeEdges && edges.bottom} style={{ ...viewportProps?.style, ...(fadeEdges ? { maskImage: mask, WebkitMaskImage: mask } : {}) }} className={cn("size-full rounded-[inherit] outline-none transition-[color,box-shadow] focus-visible:ring-[3px] focus-visible:ring-ring/50", viewportProps?.className)}>{children}</ScrollAreaPrimitive.Viewport>
+        {orientation !== 'horizontal' && <ScrollBar />}
+        {orientation !== 'vertical' && <ScrollBar orientation="horizontal" />}
         <ScrollAreaPrimitive.Corner />
     </ScrollAreaPrimitive.Root>;
 }

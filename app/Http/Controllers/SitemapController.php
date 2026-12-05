@@ -16,7 +16,7 @@ class SitemapController extends Controller
     private const CACHE_TTL_SECONDS = 3600;
 
     private const RESERVED_PAGE_SLUGS = [
-        'admin',
+        'admin', 'about',
         'login',
         'catalog',
         'services',
@@ -84,6 +84,7 @@ class SitemapController extends Controller
         $add(route('services.index'), null, 'weekly', '0.8');
         $add(route('blog.index'), null, 'weekly', '0.8');
         $add(route('delivery'));
+        $add(route('about'));
         if (config('storefront.inertia')) {
             foreach (\App\Support\ServiceDirections::cards() as $direction) $add($direction['url']);
         }

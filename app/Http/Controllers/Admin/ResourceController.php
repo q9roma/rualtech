@@ -23,7 +23,7 @@ class ResourceController extends Controller
         if ($resource === 'service-categories') $query->withCount('activeServices');
         $search = mb_substr((string) $request->query('search', ''), 0, 200);
         $searchable = array_intersect((new $model)->getFillable(), ['name', 'title', 'sku', 'brand', 'category', 'slug', 'email', 'phone', 'service', 'icon', 'price_type', 'seo_title', 'seo_description']);
-        if ($search !== '') $query->where(function ($q) use ($searchable, $search) {
+        if ($resource !== 'products' && $search !== '') $query->where(function ($q) use ($searchable, $search) {
             foreach ($searchable as $key) $q->orWhere($key, 'like', '%'.$search.'%');
         });
         $filters = $this->filters($resource);
@@ -33,11 +33,11 @@ class ResourceController extends Controller
             $presenceSource = in_array($source, ['supplier-price-32', 'altech-price']) ? $source : 'supplier-price-32';
             $current = \App\Admin\CatalogPresence::current($presenceSource);
             $presenceInfo = ['source' => \App\Admin\CatalogPresence::SOURCES[$presenceSource], 'file' => $current['upload']?->name];
-            if (array_key_exists($source, \App\Admin\CatalogPresence::SOURCES)) \App\Admin\CatalogPresence::source($query, $source);
-            if (in_array($request->query('current_price'), ['present', 'absent'])) \App\Admin\CatalogPresence::apply($query, $presenceSource, $request->query('current_price'), $current);
+
+
         }
         foreach ($filters as $filter) {
-            if ($resource === 'products' && in_array($filter['key'], ['catalog_source', 'current_price'])) continue;
+            if ($resource === 'products') continue;
             $value = $request->query($filter['key']);
             if ($value !== null && $value !== '' && array_key_exists($value, $filter['options'])) $query->where($filter['key'], $value);
         }
@@ -47,11 +47,31 @@ class ResourceController extends Controller
         if ($sort === 'category_name') $query->orderBy(\App\Models\ServiceCategory::select('name')->whereColumn('id', 'services.service_category_id'), $direction);
         else $query->orderBy($sort, $direction);
         $perPage = in_array((int) $request->query('per_page'), [10, 25, 50, 100]) ? (int) $request->query('per_page') : ($resource === 'products' ? 50 : 10);
-        $records = $query->orderBy('id')->paginate($perPage)->withQueryString()->through(fn ($record) => $this->serialize($record, $resource, true));
+        if ($resource === 'products') {
+            $service=app(\App\Admin\Search\CatalogProductQuery::class);
+            $request->validate(['quality_status'=>'prohibited','rubric_version'=>'prohibited']);
+            $input=$request->only(['brand','category','is_active','current_price','description_presence','price_min','price_max','currency']);
+            $input=array_filter($input,fn($v)=>$v!==null && $v!=='');
+            if($request->filled('catalog_source'))$input['source']=$request->query('catalog_source');
+            if($request->filled('catalog_category_id'))$input['category_id']=$request->query('catalog_category_id');
+            $input['query']=$search;$input['sort']=$sort;$input['direction']=$direction;
+            $normalized=$service->normalize($input);
+            $scopeKey='catalog_table.'.hash('sha256',json_encode($normalized));
+            $page=max(1,(int)$request->query('page',1));
+            if($page===1 || !$request->session()->has($scopeKey))$request->session()->put($scopeKey,$service->ids($normalized));
+            $scope=$request->session()->get($scopeKey);
+            $allowed=array_flip($service->ids($normalized,$service->base($normalized)->whereIn('id',$scope)));
+            $ids=array_values(array_filter($scope,fn($id)=>isset($allowed[$id])));
+            $rows=\App\Models\Product::whereIn('id',array_slice($ids,($page-1)*$perPage,$perPage))->get()->keyBy('id');
+            $data=array_values(array_filter(array_map(fn($id)=>isset($rows[$id])?$this->serialize($rows[$id],$resource,true):null,array_slice($ids,($page-1)*$perPage,$perPage))));
+            $records=new \Illuminate\Pagination\LengthAwarePaginator($data,count($ids),$perPage,$page,['path'=>$request->url(),'query'=>$request->query()]);
+        } else {
+            $records = $query->orderBy('id')->paginate($perPage)->withQueryString()->through(fn ($record) => $this->serialize($record, $resource, true));
+        }
         return Inertia::render('Admin/Index', ['resource' => $resource, 'title' => Resources::LABELS[$resource],
             'columns' => $columns, 'records' => $records, 'filters' => $filters,
             'presenceInfo' => $presenceInfo,
-            'query' => [...$request->only(['search', ...array_column($filters, 'key')]), 'sort' => $sort, 'direction' => $direction, 'per_page' => $perPage],
+            'query' => [...$request->only(['search', 'price_min','price_max','currency','rubric_version', ...array_column($filters, 'key')]), 'sort' => $sort, 'direction' => $direction, 'per_page' => $perPage],
             'canCreate' => Gate::allows('create', $model), 'canDelete' => Gate::allows('deleteAny', $model)]);
     }
 
@@ -62,7 +82,7 @@ class ResourceController extends Controller
                 ['key' => 'catalog_source', 'label' => 'Источник', 'options' => \App\Admin\CatalogPresence::SOURCES],
                 ['key' => 'current_price', 'label' => 'В актуальном прайсе', 'options' => ['present' => 'Есть', 'absent' => 'Нет']],
                 ['key' => 'catalog_category_id', 'label' => 'Подкатегория', 'options' => \App\Models\ProductCategory::leafOptions()],
-                ...array_map(fn ($key, $label) => ['key' => $key, 'label' => $label, 'options' => \App\Models\Product::whereNotNull($key)->distinct()->orderBy($key)->pluck($key, $key)->filter()->all()], ['brand', 'category'], ['Бренд', 'Категория']),
+                ...array_map(fn ($key, $label) => ['key' => $key, 'label' => $label, 'options' => $this->productFilterOptions($key)], ['brand', 'category'], ['Бренд', 'Категория']),
                 ['key' => 'is_active', 'label' => 'Публикация', 'options' => ['1' => 'Опубликованы', '0' => 'Черновики']]],
             'product-categories' => [['key' => 'parent_id', 'label' => 'Раздел', 'options' => \App\Models\ProductCategory::whereNull('parent_id')->pluck('name', 'id')->all()]],
             'catalog-mappings' => [['key' => 'decision', 'label' => 'Решение', 'options' => ['include' => 'Включать', 'exclude' => 'Исключать', 'request' => 'Под запрос', 'review' => 'Проверить']]],
@@ -72,20 +92,36 @@ class ResourceController extends Controller
         };
     }
 
+    private function productFilterOptions(string $key): array
+    {
+        $options=[];
+        foreach(\App\Models\Product::whereNotNull($key)->orderBy($key)->cursor() as $p) {
+            if(Gate::allows('view',$p) && filled($p->$key))$options[$p->$key]=$p->$key;
+        }
+        return $options;
+    }
+
     private function serialize(Model $record, string $resource, bool $listing = false): array
     {
         $keys = $listing ? array_column(Resources::columns($resource), 'key') : array_column(Resources::fields($resource), 'key');
         $data = $record->only(['id', ...$keys, 'created_at', 'updated_at']);
         if ($resource === 'contact-requests' && !$listing) $data['supplyRequest'] = ($record->meta_data['request_type'] ?? null) === 'supply' ? array_intersect_key($record->meta_data, array_flip(['product_id','quantity','product_name','sku'])) : null;
         if ($resource === 'products') {
+            $data['currency']=$record->currency;
+            $data['has_description']=\App\Admin\Search\CatalogText::normalize($record->description)!=='';
             $data['photoUrls'] = array_map(fn ($index) => route('products.photo', [$record->id, $index]), array_keys($record->photos ?? []));
             $data['cover'] = $record->photos !== null ? ($data['photoUrls'][0] ?? null) : ((\App\Support\ProductMediaQuality::images($record) ?? \App\Support\ProductMediaPilot::images($record))[0] ?? null);
             $data['contentMissing'] = array_values(array_filter([
-                filled($record->description) ? null : 'Своё описание',
+                \App\Admin\Search\CatalogText::normalize($record->description)!=='' ? null : 'Своё описание',
                 count($record->specifications ?? []) ? null : 'Характеристики',
                 $data['cover'] ? null : 'Фото',
             ]));
             if (! $listing) {
+                $media = \App\Support\Storefront::product($record);
+                $data['catalogImages'] = $media['images'] ?? [];
+                $data['imagePreviews'] = array_merge($media['imagePreviews'] ?? [], \App\Support\ProductImageDelivery::previews($data['photoUrls']));
+                $data['imageBackgrounds'] = \App\Support\ProductImageDelivery::backgrounds($data['imagePreviews']);
+                $data['cover'] = $data['catalogImages'][0] ?? $data['cover'];
                 $data['supplierDescription'] = \App\Support\Storefront::supplierDescription($record);
                 $data['priceSources'] = \App\Admin\CatalogHistory::sources($record->id);
             }
@@ -126,10 +162,32 @@ class ResourceController extends Controller
     private function form(string $resource, ?Model $record = null, bool $readOnly = false)
     {
         if ($resource === 'products') request()->validate(['tab'=>'nullable|in:card,source,history']);
+        $descriptionDraft = null;
+        if ($resource === 'products' && $record && ! $readOnly && request()->filled('description_draft')) {
+            $token = request()->validate(['description_draft' => ['uuid']])['description_draft'];
+            $candidate = request()->session()->get('catalog_chat_drafts.'.request()->user()->id.'.'.$token);
+            if(request()->filled('conversation_id')) {
+                $conversationId=request()->validate(['conversation_id'=>['uuid']])['conversation_id'];
+                $conversation=\App\Models\CatalogConversation::where('user_id',request()->user()->id)->findOrFail($conversationId);
+                $candidate=$conversation->drafts[$token]??null;
+            }
+
+            if (is_array($candidate) && ($candidate['product_id'] ?? null) === $record->id) $descriptionDraft = $candidate;
+        }
         return Inertia::render('Admin/Form', ['resource' => $resource, 'title' => Resources::LABELS[$resource],
+            'descriptionAssistantDraft' => $descriptionDraft,
+            'descriptionAssistantMode' => $resource === 'products' && \App\Admin\Descriptions\RegDescriptionGenerator::configured() ? 'ai' : 'demo',
             'productTab'=>request()->query('tab','card'),
             'productHistory'=>$resource === 'products' && $record ? app(ProductHistoryController::class)->data(request(),$record,true) : null,
             'fields' => Resources::fields($resource), 'record' => $record ? $this->serialize($record, $resource) : null, 'readOnly' => $readOnly]);
+    }
+
+    public function embeddedProductData(\App\Models\Product $product): array
+    {
+        Gate::authorize('view', $product);
+        return ['resource'=>'products', 'title'=>Resources::LABELS['products'], 'fields'=>Resources::fields('products'),
+            'record'=>$this->serialize($product,'products'), 'readOnly'=>true,
+            'productHistory'=>app(ProductHistoryController::class)->data(request(),$product,true)];
     }
 
     public function store(Request $request, string $resource)

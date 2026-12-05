@@ -34,6 +34,20 @@ class CatalogDraftImportTest extends TestCase
         return app(CatalogDraftImport::class)->run($rows, 'test-source', hash('sha256', json_encode($rows)), 'test-v1');
     }
 
+    public function test_new_supplier_id_with_conflicting_ean_does_not_update_existing_product(): void
+    {
+        $import=app(CatalogDraftImport::class);
+        $row=$this->row(['supplier_id'=>'ID-A','supplier_data'=>['Бренд'=>'HP','Артикул'=>'TEST-1','EAN'=>'111']]);
+        $import->run([$row],'supplier-price-32',hash('sha256','first'),'test',true);
+        $row['supplier_id']='ID-B';$row['supplier_data']['EAN']='222';$row['price']='200';
+        $result=$import->run([$row],'supplier-price-32',hash('sha256','second'),'test',true);
+        $this->assertSame(1,$result['held']);$this->assertSame(0,$result['updated']);
+        $this->assertSame('100.00',Product::firstOrFail()->price);
+        $this->assertDatabaseCount('catalog_source_products',1);
+        $payload=json_decode(DB::table('catalog_import_rows')->where('batch_id',$result['batch_id'])->value('payload'),true);
+        $this->assertContains('supplier_identity_changed',$payload['import_issues']);
+    }
+
     public function test_taxonomy_has_stable_ids_and_manual_names_survive_seeding(): void
     {
         CatalogTaxonomy::seed();

@@ -26,7 +26,7 @@ export type Product = {
 export type CatalogProps = {
     collection?: { key: string; name: string; description: string; categoryFilters: {value: string; label: string}[] } | null;
     categoryGuide?: { heading: string; intro: string; checks: string[] } | null;
-    navigation: { home: string; catalog: string; services: string; blog: string; logo: string; catalogCategories?: { name: string; count: number; url: string; children?: { name: string; url: string }[] }[]; pages?: { name: string; url: string }[] };
+    navigation: { legal?: { name: string; url: string }[]; home: string; catalog: string; services: string; blog: string; logo: string; catalogCategories?: { name: string; count: number; url: string; children?: { name: string; url: string }[] }[]; pages?: { name: string; url: string }[] };
     products: {
         data: Product[];
         total: number;

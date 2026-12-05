@@ -33,7 +33,7 @@ php artisan filament:assets --no-ansi
 npm ci --no-fund --no-progress
 npm run typecheck
 npm run build:ssr
-vendor/bin/phpunit --fail-on-warning
+php -d memory_limit=512M vendor/bin/phpunit --fail-on-warning
 composer audit --locked
 npm audit
 composer install --no-dev --prefer-dist --no-interaction --no-progress --no-scripts --optimize-autoloader

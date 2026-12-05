@@ -27,7 +27,7 @@ class CatalogDraftImport
         return hash('sha256', json_encode(array_map($normal, [$brand, $sku, $match[1] ?? '']), JSON_UNESCAPED_UNICODE));
     }
 
-    public function run(array $rows, string $source, string $fileHash, string $version, bool $updateExisting = false): array
+    public function run(array $rows, string $source, string $fileHash, string $version, bool $updateExisting = false, ?array $allowedSections = null): array
     {
         $rules = [
             'source' => 'required|string|max:100', 'hash' => 'required|regex:/^[a-f0-9]{64}$/',
@@ -57,7 +57,7 @@ class CatalogDraftImport
             $seen[$row['row']] = true;
         }
 
-        return DB::transaction(function () use ($rows, $source, $fileHash, $version, $updateExisting) {
+        return DB::transaction(function () use ($rows, $source, $fileHash, $version, $updateExisting, $allowedSections) {
             CatalogTaxonomy::seed();
             // Serialize catalog draft imports on a shared root row, including different files.
             ProductCategory::orderBy('id')->lockForUpdate()->firstOrFail();
@@ -103,6 +103,12 @@ class CatalogDraftImport
                         if (filled($previous[$field] ?? null) && $normal($previous[$field]) !== $normal($value)) $issues[] = 'supplier_identity_changed';
                     }
                 }
+                if (!$link && $source==='supplier-price-32' && filled($r['supplier_data']['EAN']??null)) {
+                    $candidates=$existing->get(self::identity($r['brand']??'',$r['sku']??'',$r['name']),collect());
+                    $codes=DB::table('catalog_source_products')->whereIn('product_id',$candidates->pluck('id'))->pluck('supplier_data')
+                        ->map(fn($json)=>trim((string)(json_decode($json??'{}',true)['EAN']??'')))->filter()->unique();
+                    if($codes->contains(fn($code)=>$code!==trim((string)$r['supplier_data']['EAN'])))$issues[]='supplier_identity_changed';
+                }
                 // A stored source identity survives editorial title/category changes.
                 if ($link) $issues = array_values(array_diff($issues, ['title_changed_verify_identity']));
                 foreach ($r['stock'] as $value) {
@@ -111,6 +117,17 @@ class CatalogDraftImport
                 if ($duplicates[$identity] > 1) $issues[] = 'ambiguous_source_identity';
                 if (! filled($r['brand']) || ! filled($r['sku']) || ! $r['price'] || $r['currency'] !== 'RUB') $issues[] = 'invalid_identity_or_price';
                 $category = $mapping->category;
+                // A partial import must not update a product outside the approved roots,
+                // even when a saved mapping or source link points there.
+                if ($allowedSections !== null) {
+                    $targets = $link ? Product::whereKey($link->product_id)->get() : $existing->get(self::identity($r['brand'] ?? '', $r['sku'] ?? '', $r['name']), collect());
+                    $outside = !in_array($r['section'] ?? '', $allowedSections, true)
+                        || !in_array($category?->parent?->name, $allowedSections, true);
+                    foreach ($targets as $target) {
+                        if (!in_array($target->catalogCategory?->parent?->name, $allowedSections, true)) $outside = true;
+                    }
+                    if ($outside) { $decision = 'review'; $issues[] = 'outside_selected_categories'; $link = null; }
+                }
                 if (! $link && $decision === 'include' && (! $category?->parent_id || ! $category->is_active || ! $category->parent?->is_active)) $issues[] = 'missing_or_inactive_category';
                 if ($issues && $decision === 'include') $decision = 'review';
                 $productId = null;

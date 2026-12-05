@@ -18,7 +18,8 @@ class AdminInertiaRequests extends Middleware
                 'name' => $request->user()->name, 'email' => $request->user()->email,
                 'navigation' => collect(Resources::LABELS)->filter(fn ($label, $key) => Gate::allows('viewAny', Resources::MODELS[$key] ?? \Lunar\Models\Order::class))
                     ->map(fn ($label, $key) => ['key' => $key, 'label' => $label, 'url' => url('/admin/'.$key)])->values()
-                    ->when(Gate::allows('create', \App\Models\Product::class), fn ($items) => $items->push(['key' => 'catalog-prices', 'label' => 'Обновить прайс', 'url' => url('/admin/catalog-prices')])),
+                    ->when(Gate::allows('create', \App\Models\Product::class), fn ($items) => $items->push(['key' => 'catalog-prices', 'label' => 'Обновить прайс', 'url' => url('/admin/catalog-prices')]))
+                    ->when(Gate::allows('viewAny', \App\Models\Product::class), fn ($items) => $items->push(['key' => 'assistant', 'label' => 'ИИ-помощник', 'url' => url('/admin/assistant')])),
                 'unread' => $request->user()->unreadNotifications()->count(),
             ] : null,
             'flash' => ['success' => fn () => $request->session()->get('success')],

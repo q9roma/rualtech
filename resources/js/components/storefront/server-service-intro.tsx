@@ -16,7 +16,7 @@ export function ServerServiceIntro({ service }: { service: string }) {
                 <p className="service-hero-description">Поможем выбрать оборудование для новой системы или обновить существующую. Учтём рабочие приложения, нагрузку, совместимость компонентов и бюджет.</p>
                 <div className="service-hero-actions"><ContactDialog service={service} label="Обсудить задачу" /></div>
             </div>
-            <div className="service-hero-art"><img src="/images/server-service-banner.webp" alt="Серверные платформы и сетевое хранилище — иллюстрация оборудования" width="1536" height="1024" fetchPriority="high" /></div>
+            <div className="service-hero-art"><img src="/images/illustrations-20261125-v1/services/svg/02-servers.svg" alt="Серверные платформы и сетевое хранилище — иллюстрация оборудования" width="960" height="960" fetchPriority="high" /></div>
         </header>
         <section className="service-scenarios" aria-labelledby="service-scenarios-title">
             <h2 id="service-scenarios-title">С чем поможем</h2>

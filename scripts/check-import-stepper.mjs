@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import { build } from 'esbuild';
+import { createRequire } from 'node:module';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+const nodeRequire=createRequire(import.meta.url);
+const inertia=await import('@inertiajs/react');
+const require=name=>name==='@inertiajs/react'?inertia:nodeRequire(name);
+const compiled=await build({entryPoints:['resources/js/components/admin/catalog-file-import.tsx'],bundle:true,write:false,platform:'node',format:'cjs',packages:'external',jsx:'automatic'});
+const module={exports:{}};
+new Function('require','module','exports',compiled.outputFiles[0].text)(require,module,module.exports);
+const item={id:'stepper-fixture',name:'fixture.xlsx',price_date:'2026-11-15',status:'completed',categories:[{name:'Мониторы',count:4}],brands:['ASUS'],selected:['Мониторы'],selected_brands:[],total:4,taxonomy:[],preview:{summary:{created_drafts:4,updated:2,held:0},details:[]}};
+const html=renderToStaticMarkup(React.createElement(module.exports.ImportMessage,{item,open(){},publicationBase:'/fixture'}));
+for(const label of ['Этапы импорта','Выбор товаров','Мониторы','Проверка','Обновлены товары','Новые товары','Готово','Создано 4 карточки.','Новые карточки после импорта'])assert.ok(html.includes(label),label);
+assert.equal((html.match(/catalog-import-timeline-marker/g)||[]).length,3);
+assert.ok(html.indexOf('Этапы импорта')<html.indexOf('Новые карточки после импорта'));
+assert.ok(!html.includes('Применить изменения'),'Completed import cannot be applied again');
+console.log('Completed import retains all three stepper stages, selection, results and subsequent photo workflow.');

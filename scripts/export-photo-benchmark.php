@@ -1,0 +1,12 @@
+<?php
+require __DIR__.'/../vendor/autoload.php';$app=require __DIR__.'/../bootstrap/app.php';$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$root=storage_path('app/private/photo-benchmark-20261115');if(!is_dir($root))mkdir($root,0777,true);
+$groups=Illuminate\Support\Facades\DB::table('products as p')->leftJoin('product_categories as c','c.id','=','p.catalog_category_id')->whereNotNull('p.brand')->whereNotNull('p.sku')->where('p.brand','!=','')->where('p.sku','!=','')->select('p.id','p.brand','p.sku','p.name','p.catalog_category_id','c.name as category')->get()->unique(fn($p)=>mb_strtolower(trim($p->brand).'|'.trim($p->sku)))->groupBy(fn($p)=>$p->category??'Без категории');
+$total=$groups->sum(fn($g)=>$g->count());if($total<1000)throw new RuntimeException('Fewer than 1000 unique products');
+$sample=[];$quotas=[];foreach($groups as $category=>$products){$quota=(int)floor(1000*$products->count()/$total);$ranked=$products->sortBy(fn($p)=>hash('sha256','benchmark-20261115:'.$p->id))->values();$quotas[$category]=['rows'=>$ranked,'quota'=>$quota,'fraction'=>1000*$products->count()/$total-$quota];}
+uasort($quotas,fn($a,$b)=>$b['fraction']<=>$a['fraction']);$remaining=1000-array_sum(array_column($quotas,'quota'));foreach($quotas as &$group){if($remaining>0){$group['quota']++;$remaining--;}}unset($group);
+foreach($quotas as $category=>$group)foreach($group['rows']->take($group['quota']) as $p)$sample[]=(array)$p;
+$links=Illuminate\Support\Facades\DB::table('catalog_source_products')->whereIn('product_id',array_column($sample,'id'))->get(['product_id','supplier_data'])->groupBy('product_id');
+foreach($sample as &$p){$codes=($links[$p['id']]??collect())->map(fn($r)=>(string)(json_decode($r->supplier_data??'{}',true)['EAN']??''))->filter()->unique()->values();$p['ean']=$codes->count()===1?$codes[0]:'';$p['ean_conflict']=$codes->count()>1;}unset($p);
+file_put_contents($root.'/input.json',json_encode($sample,JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT));
+$distribution=collect($sample)->countBy(fn($p)=>$p['category']??'Без категории')->sortDesc()->all();file_put_contents($root.'/sample.json',json_encode(['size'=>count($sample),'population'=>$total,'parallelism'=>1,'categories'=>$distribution,'selection'=>'proportional category strata; deterministic hash ordering; unique brand+SKU'],JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT));echo json_encode(['size'=>count($sample),'population'=>$total,'categories'=>$distribution],JSON_UNESCAPED_UNICODE);
