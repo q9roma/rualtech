@@ -81,6 +81,9 @@ php artisan migrate --force --no-interaction
 php artisan deploy:check --after-migrate
 php artisan route:cache
 php artisan view:cache
+# Files generated after the initial chmod must remain readable by the FPM group.
+# Only generated PHP caches are affected; never grant FPM write access to code.
+find "$release/bootstrap/cache" "$root/shared/storage/framework/views" -maxdepth 1 -type f -name '*.php' -user "$(id -un)" -exec chmod g+r {} +
 switch_release "$release"
 switched=true
 start_workers

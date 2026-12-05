@@ -27,7 +27,7 @@ class DeploymentCheck extends Command
             'SSR configured for React storefront' => ! config('storefront.inertia') || config('inertia.ssr.enabled'),
             'Release identifier recorded' => (bool) preg_match('/^[a-f0-9]{40}$/', config('release.commit', '')),
             'PHP runtime is at least 8.4' => PHP_VERSION_ID >= 80400,
-            'Experimental checkout is disabled' => ! config('commerce.enabled'),
+            'Checkout disabled or verified invoice workflow ready' => ! config('commerce.enabled') || \App\Commerce\InvoiceReadiness::ready(),
         ];
         try {
             DB::select('SELECT 1');

@@ -33,6 +33,7 @@ class AccountController extends Controller
         $user = User::create($data);
         Auth::login($user);
         $request->session()->regenerate();
+        CustomerAccessController::notifyVerification($user);
         return redirect('/account');
     }
 
@@ -67,7 +68,7 @@ class AccountController extends Controller
         $guests = Order::whereIn('id', $request->session()->get('commerce.orders', []))->whereNull('user_id')->whereNotNull('placed_at')
             ->with('currency')->get()->map(fn ($order) => $this->summary($order));
         return Inertia::render('account/index', ['title' => 'Мои заказы', 'canonicalUrl' => url('/account'),
-            'buyer' => $request->user()->only(['name', 'email']), 'orders' => $orders, 'guestOrders' => $guests]);
+            'buyer' => [...$request->user()->only(['name', 'email']), 'verified' => (bool) $request->user()->email_verified_at, 'staff' => (bool) $request->user()->is_admin], 'orders' => $orders, 'guestOrders' => $guests]);
     }
 
     public function claim(Request $request)
