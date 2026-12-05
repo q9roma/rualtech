@@ -13,6 +13,7 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
+            'customerAccessStatus' => fn () => $request->session()->get('customerAccessStatus'),
             'navigation' => [
                 'home' => route('home'),
                 'catalog' => route('products.index'),

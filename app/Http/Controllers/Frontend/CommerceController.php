@@ -178,6 +178,7 @@ class CommerceController extends Controller
         if (! $request->user() && ($data['create_account'] ?? false) && $order->user_id) {
             \Illuminate\Support\Facades\Auth::loginUsingId($order->user_id);
             $request->session()->regenerate();
+            CustomerAccessController::notifyVerification($request->user());
         }
         $ids = $request->session()->get('commerce.orders', []);
         $request->session()->put('commerce.orders', array_slice(array_unique([...$ids, $order->id]), -20));

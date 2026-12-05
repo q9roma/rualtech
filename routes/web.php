@@ -41,14 +41,20 @@ Route::get('/catalog/photo-preview', [ProductController::class, 'photoPreview'])
 Route::any('/test-login', fn () => abort(404));
 Route::get('/ready', \App\Http\Controllers\ReadinessController::class)->name('ready');
 
-Route::middleware(\App\Http\Middleware\HandleInertiaRequests::class)->group(function () {
+Route::middleware([\App\Http\Middleware\HandleInertiaRequests::class, \Illuminate\Session\Middleware\AuthenticateSession::class])->group(function () {
 
 Route::middleware(\App\Http\Middleware\RequireCustomerStorefront::class)->group(function () {
+    Route::get('/forgot-password', [\App\Http\Controllers\Frontend\CustomerAccessController::class, 'forgot'])->name('password.request');
+    Route::post('/forgot-password', [\App\Http\Controllers\Frontend\CustomerAccessController::class, 'send'])->middleware('throttle:3,1')->block()->name('password.email');
+    Route::get('/reset-password', [\App\Http\Controllers\Frontend\CustomerAccessController::class, 'form'])->name('password.reset');
+    Route::post('/reset-password', [\App\Http\Controllers\Frontend\CustomerAccessController::class, 'reset'])->middleware('throttle:6,1')->block()->name('password.update');
     Route::get('/login', [\App\Http\Controllers\Frontend\AccountController::class, 'form'])->name('login');
     Route::get('/register', [\App\Http\Controllers\Frontend\AccountController::class, 'form'])->name('register');
     Route::post('/login', [\App\Http\Controllers\Frontend\AccountController::class, 'login'])->middleware('throttle:6,1')->block();
     Route::post('/register', [\App\Http\Controllers\Frontend\AccountController::class, 'register'])->middleware('throttle:5,1')->block();
     Route::middleware('auth')->group(function () {
+        Route::post('/account/verification', [\App\Http\Controllers\Frontend\CustomerAccessController::class, 'sendVerification'])->middleware('throttle:1,1')->block();
+        Route::get('/account/verify/{id}/{hash}', [\App\Http\Controllers\Frontend\CustomerAccessController::class, 'verify'])->middleware('signed')->name('customer.verify');
         Route::get('/account', [\App\Http\Controllers\Frontend\AccountController::class, 'index'])->name('account');
         Route::post('/account/claim', [\App\Http\Controllers\Frontend\AccountController::class, 'claim'])->middleware('throttle:20,1')->block();
         Route::post('/logout', [\App\Http\Controllers\Frontend\AccountController::class, 'logout'])->block()->name('logout');

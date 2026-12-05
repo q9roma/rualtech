@@ -19,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ], subdomains: false);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->dontFlash(['token', 'password', 'password_confirmation', 'current_password']);
         $exceptions->render(function (\Illuminate\Contracts\Cache\LockTimeoutException $error, \Illuminate\Http\Request $request) {
             if($request->is('admin/assistant*')) return response()->json(['message'=>'Предыдущий запрос ещё выполняется. Подождите немного и повторите отправку.'],409);
         });
