@@ -1,0 +1,5 @@
+/* Served by Laravel/the web server, never by Vite. Preloaded in admin.blade.php.
+   A short font block period avoids painting fallback text during a cold load. */
+@font-face { font-family: Geist; font-style: normal; font-weight: 400; font-display: block; src: url('/fonts/geist/regular.ttf') format('truetype'); }
+@font-face { font-family: Geist; font-style: normal; font-weight: 500; font-display: block; src: url('/fonts/geist/medium.ttf') format('truetype'); }
+@font-face { font-family: Geist; font-style: normal; font-weight: 600; font-display: block; src: url('/fonts/geist/semibold.ttf') format('truetype'); }

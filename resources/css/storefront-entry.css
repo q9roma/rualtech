@@ -1,0 +1,26 @@
+/* Single owner of storefront CSS: load it before SSR's first paint. Do not
+   re-import these files from lazy page/component modules: late duplicate rules
+   change cascade order during hydration and client navigation. */
+@import './storefront.css';
+@import './services-desk.css';
+@import './direction.css';
+@import './delivery.css';
+@import './storefront-card-typography.css';
+@import './service-detail.css';
+@import './customer-account.css';
+@import './customer-cart.css';
+@import './customer-checkout.css';
+@import './cart-drawer.css';
+@import './direction-information.css';
+@import './home-benefits.css';
+@import './heading-brand.css';
+@import './storefront-logo-motion.css';
+@import '../js/components/storefront/delivery-notice.css';
+
+@import './profile-modal.css';
+@import './ui-tabs.css';
+@import './storefront-responsive.css';
+@import './storefront-fallback.css';
+@import './storefront-legal.css';
+@import './storefront-footer.css';
+@import './about.css';

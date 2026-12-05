@@ -1,0 +1,37 @@
+/* Public page canvas only. Cards, dialogs and administrative shells own their surfaces. */
+body.storefront-public-page { position:relative; isolation:isolate; background:#fff; --page-top:#f5f5f5; --page-header-height:0px; }
+body.storefront-public-page::before,
+body.storefront-public-page::after,
+.storefront-public-page .storefront-header::before,
+.storefront-public-page .storefront-header::after {
+ content:""; position:absolute; pointer-events:none;
+}
+body.storefront-public-page::before,
+body.storefront-public-page::after { inset:0 0 auto; height:calc(var(--page-header-height) + 500px); }
+body.storefront-public-page::before,
+.storefront-public-page .storefront-header::before {
+ z-index:-2; mask-image:none; background:linear-gradient(to bottom,var(--page-top) 0,var(--page-top) calc(100% - 500px),#fff 100%);
+}
+body.storefront-public-page::after,
+.storefront-public-page .storefront-header::after {
+ z-index:-1;
+ background-image:radial-gradient(circle,rgb(100 116 139 / 16%) .8px,transparent 1px),linear-gradient(rgb(100 116 139 / 5%) 1px,transparent 1px),linear-gradient(90deg,rgb(100 116 139 / 5%) 1px,transparent 1px);
+ background-size:24px 24px,96px 96px,96px 96px;
+ mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 500px),transparent 100%);
+}
+/* The actual responsive header height defines the start of the 500px fade. */
+body.storefront-public-page:has(.storefront-header)::before,
+body.storefront-public-page:has(.storefront-header)::after { content:none; }
+.storefront-public-page .storefront-header,
+.storefront-public-page .storefront-service-hero-layout > .storefront-header { position:relative; z-index:auto; background:transparent; }
+.storefront-public-page .storefront-header::before,
+.storefront-public-page .storefront-header::after { inset:0 0 -500px; }
+.storefront-public-page .storefront-service-hero-layout::before { content:none; }
+.storefront-public-page .storefront-auth-page.customer-account-auth { background:transparent; }
+/* Retained Blade storefront: its navigation is fixed at 80px. */
+body.storefront-legacy-page { --page-header-height:80px; }
+.storefront-legacy-page > main > :is(div,section) { background:transparent !important; }
+.storefront-legacy-page > main > .text-white { color:#171717; }
+.storefront-legacy-page > header { background:var(--page-top); border-color:#e5e5e5; }
+.storefront-legacy-page > header .text-gray-300 { color:#525252; }
+.storefront-legacy-page > header a:hover { color:#fff; }

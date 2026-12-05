@@ -1,0 +1,9 @@
+.storefront-parallax-mark { display:block; }
+.storefront-parallax-mark .storefront-parallax-logo { display:block; width:100%; height:100%; overflow:visible; transform:perspective(160px) rotateX(var(--logo-rx,0deg)) rotateY(var(--logo-ry,0deg)); transition:transform .45s cubic-bezier(.22,1,.36,1); }
+.storefront-parallax-mark .storefront-logo-text { transform-box:fill-box; transition:transform .45s cubic-bezier(.22,1,.36,1); }
+.storefront-parallax-mark .storefront-logo-cursor { transform-box:fill-box; transform-origin:0 0; fill:currentColor; transition:transform .45s cubic-bezier(.22,1,.36,1),fill .4s ease; }
+.storefront-parallax-mark[data-active='true'] .storefront-logo-cursor { fill:#7dd30d; transform:translate(calc(var(--logo-px,0)*6px + 1px),calc(var(--logo-py,0)*6px - 1px)); }
+.storefront-parallax-mark[data-active='true'] .storefront-logo-text { transform:translate(calc(var(--logo-px,0)*2.2px),calc(var(--logo-py,0)*2.2px)); }
+@media(prefers-reduced-motion:reduce), (hover:none), (pointer:coarse) {
+    .storefront-parallax-mark .storefront-parallax-logo, .storefront-parallax-mark .storefront-logo-text, .storefront-parallax-mark .storefront-logo-cursor { transform:none!important; transition:none!important; }
+}

@@ -19,6 +19,13 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <env name="CATALOG_KNOWLEDGE_ENABLED" value="false" force="true"/>
+        <env name="REG_AI_PROVIDER" value="demo" force="true"/>
+        <env name="CATALOG_AI_PROVIDER" value="demo" force="true"/>
+        <env name="CATALOG_SEARCH_MODE" value="legacy" force="true"/>
+        <env name="DESCRIPTION_CACHE_ENABLED" value="false" force="true"/>
+        <env name="CATALOG_RESEARCH_RESULT_CACHE_ENABLED" value="false" force="true"/>
+        <env name="APP_URL" value="http://localhost" force="true"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="CACHE_STORE" value="array"/>

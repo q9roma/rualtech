@@ -1,0 +1,3 @@
+/* Existing branded-heading cursor; preserve the surrounding heading's type role. */
+.storefront-heading-brand { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; font:inherit; letter-spacing:inherit; }
+.storefront-heading-brand > img { display:block; flex:none; width:12px; height:16px; }

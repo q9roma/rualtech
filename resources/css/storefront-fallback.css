@@ -1,0 +1,13 @@
+/* Readable server fallback when SSR is unavailable, including with JS disabled. */
+.storefront-fallback { font-family:Geist,Arial,sans-serif; color:var(--foreground); }
+.storefront-fallback > main { width:min(1280px,calc(100% - 48px)); max-width:1280px; margin-inline:auto; padding:32px 0; font-size:var(--storefront-card-body-size); line-height:var(--storefront-card-body-line); }
+.storefront-fallback nav { display:flex; flex-wrap:wrap; gap:12px 24px; margin-bottom:24px; }
+.storefront-fallback a { text-decoration:underline; text-underline-offset:3px; }
+.storefront-fallback h1 { margin:0 0 16px; font-size:24px; line-height:32px; font-weight:500; }
+.storefront-fallback :is(h2,h3) { margin:0 0 8px; font-size:var(--storefront-card-title-size); line-height:var(--storefront-card-title-line); font-weight:500; }
+.storefront-fallback p { margin:8px 0; }
+.storefront-fallback section { margin-top:16px; padding:16px; background:var(--card); border:1px solid var(--border); border-radius:var(--radius-lg); }
+.storefront-fallback :is(h1,h2,h3,p,a) { overflow-wrap:anywhere; }
+.storefront-fallback ul { padding-left:24px; list-style:disc; }
+.storefront-fallback img { max-width:100%; height:auto; }
+@media(max-width:640px) { .storefront-fallback > main { width:calc(100% - 32px); padding-block:24px; } }

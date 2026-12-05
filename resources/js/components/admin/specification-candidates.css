@@ -1,0 +1,60 @@
+.specification-proposal .specification-candidate-body { flex:1; min-width:0; }
+.specification-proposal .specification-candidate-provenance { display:block; margin:4px 0 0; font-size:var(--admin-text-caption,12px); line-height:18px; font-weight:400; color:var(--muted-foreground); overflow-wrap:anywhere; }
+.specification-proposal .specification-candidate-notice { margin:0; padding:12px 16px; font-size:var(--admin-text-body,14px); line-height:20px; color:var(--admin-text-prose-color,var(--foreground)); }
+.specification-proposal .specification-candidate-row[data-selected='true'] { background:var(--catalog-green-bg); }
+.specification-proposal .specification-candidate-row { font-size:var(--admin-text-body,14px); line-height:20px; }
+.specification-proposal .specification-proposal-review > .specification-candidate-provenance { margin:0 0 8px; }
+.specification-proposal .specification-row-evidence { margin-top:8px; font-size:var(--admin-text-body,14px); line-height:20px; color:var(--admin-text-prose-color,var(--foreground)); }
+.specification-proposal .specification-row-evidence summary { cursor:pointer; color:var(--muted-foreground); font-size:var(--admin-text-caption,12px); line-height:18px; }
+.specification-proposal .specification-row-evidence summary:focus-visible { outline:2px solid var(--ring); outline-offset:4px; }
+.specification-proposal .specification-row-evidence p, .specification-proposal .specification-row-evidence div { margin:8px 0 0; }
+.specification-proposal .specification-row-evidence blockquote { margin:4px 0 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+.specification-proposal .specification-row-evidence a { text-decoration:underline; overflow-wrap:anywhere; }
+.specification-proposal .specification-conflict-heading { margin:0 0 12px; font-size:var(--admin-text-section,14px); line-height:20px; font-weight:600; }
+.specification-proposal .specification-proposal-heading p { font-size:var(--admin-text-body,14px); line-height:20px; color:var(--admin-text-prose-color,var(--foreground)); }
+.specification-proposal .specification-candidate-row { align-items:flex-start; }
+.specification-proposal .specification-candidate-row > [data-slot="checkbox"] { margin-top:2px; flex:none; }
+.specification-proposal .specification-alternatives { min-width:0; margin:0; border:0; border-bottom:1px solid var(--border); }
+.specification-proposal .specification-alternatives legend { float:left; width:100%; padding:0; margin-bottom:8px; font-size:var(--admin-text-section,14px); line-height:20px; font-weight:600; }
+.specification-proposal .specification-choice-help { clear:both; margin:0 0 8px; font-size:var(--admin-text-body,14px); line-height:20px; color:var(--admin-text-prose-color,var(--foreground)); }
+.specification-proposal .specification-alternative { margin:0; padding:12px 0; border-bottom:1px solid var(--border); }
+.specification-proposal .specification-alternative label, .specification-proposal .specification-skip { display:flex; align-items:flex-start; gap:8px; font-size:var(--admin-text-body,14px); line-height:20px; cursor:pointer; }
+.specification-proposal .specification-alternative input, .specification-proposal .specification-skip input { flex:none; width:16px; height:16px; margin-top:2px; accent-color:var(--primary); }
+.specification-proposal .specification-alternative > .specification-candidate-provenance, .specification-proposal .specification-alternative > .specification-row-evidence { margin-left:24px; }
+.specification-proposal .specification-skip { padding-top:12px; }
+.specification-choice-panel .specification-choice-options { min-height:0; overflow-y:auto; padding:0 16px; }
+.specification-choice-panel [data-slot="sheet-title"] { font-size:var(--admin-text-dialog,16px); line-height:24px; }
+.specification-choice-panel [data-slot="sheet-description"] { font-size:var(--admin-text-body,14px); line-height:20px; }
+
+
+.catalog-conversation-row .catalog-conversation-result { flex:0 0 auto; margin-right:4px; white-space:nowrap; font-size:var(--admin-text-caption,12px); line-height:16px; font-weight:400; color:var(--muted-foreground); }
+.catalog-conversation-result:focus-visible { outline:2px solid var(--ring); outline-offset:2px; }
+/* Native label activation owns selection; the Sheet trigger is its sibling. */
+.specification-proposal .specification-selectable-row { display:grid; grid-template-columns:minmax(0,1fr) 52px; align-items:stretch; gap:0; padding:0; cursor:default; background:transparent; }
+.specification-proposal .specification-selectable-row:hover { background:transparent; }
+.specification-proposal .specification-selectable-row[data-selected='true'], .specification-proposal .specification-selectable-row[data-selected='true']:hover { background:var(--catalog-green-bg); }
+.specification-proposal .specification-selectable-row[data-disabled='false']:has(.specification-row-select:hover) { background:var(--muted); }
+.specification-proposal .specification-selectable-row[data-selected='true'][data-disabled='false']:has(.specification-row-select:hover) { background:color-mix(in srgb,var(--catalog-green) 8%,var(--catalog-green-bg)); }
+.specification-proposal .specification-row-select { display:flex; align-items:center; gap:16px; min-width:0; min-height:60px; padding:12px 16px; cursor:pointer; }
+.specification-proposal .specification-row-select > [data-slot='checkbox'] { margin:0; }
+.specification-proposal .specification-row-select .specification-proposal-name { color:var(--foreground); font-weight:500; }
+.specification-proposal .specification-row-select .specification-proposal-value { font-weight:400; }
+.specification-proposal .specification-row-select:has(:focus-visible) { outline:2px solid var(--ring); outline-offset:-2px; border-radius:4px; }
+.specification-proposal .specification-selectable-row[data-disabled='true'] .specification-row-select { cursor:default; }
+.specification-proposal .specification-selectable-row .specification-details-trigger[data-slot='button'] { width:44px; height:44px; min-height:44px; align-self:center; padding:12px; margin:0; color:var(--foreground); }
+.specification-proposal .specification-selectable-row .specification-details-trigger[data-slot='button'][data-variant='ghost']:not(:disabled):hover { background:var(--admin-hover); }
+.specification-proposal .specification-selectable-row[data-selected='true'] .specification-details-trigger[data-slot='button'][data-variant='ghost']:not(:disabled):hover { background:color-mix(in srgb,var(--catalog-green) 10%,var(--catalog-green-bg)); }
+.specification-proposal .specification-row-evidence a { display:flex; align-items:center; gap:8px; min-height:44px; padding:8px 0; color:var(--foreground); }
+.specification-proposal .specification-row-evidence a svg { width:16px; height:16px; flex:none; }
+.specification-proposal .specification-row-evidence summary { min-height:44px; padding:12px 0; font-size:var(--admin-text-body,14px); line-height:20px; color:var(--foreground); }
+.specification-proposal .specification-row-evidence a:focus-visible { outline:2px solid var(--ring); outline-offset:2px; }
+.specification-proposal .specification-alternative label, .specification-proposal .specification-skip { min-height:44px; padding:12px 0; }
+.specification-proposal .specification-alternative label:has(:focus-visible), .specification-proposal .specification-skip:has(:focus-visible) { outline:2px solid var(--ring); outline-offset:2px; }
+.specification-proposal .specification-alternative label:has(:disabled), .specification-proposal .specification-skip:has(:disabled) { cursor:default; }
+.specification-proposal .specification-proof-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.specification-proposal .specification-proof-heading > a { min-width:0; }
+.specification-inline-panel > header [data-slot='button'] { width:44px; height:44px; min-height:44px; }
+@container(max-width:420px) {
+    .specification-proposal .specification-row-select { padding:12px; gap:12px; }
+    .specification-proposal .specification-row-select .specification-proposal-copy { grid-template-columns:1fr; gap:4px; }
+}

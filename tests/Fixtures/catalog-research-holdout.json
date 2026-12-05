@@ -1,0 +1,7 @@
+{
+  "seed": "catalog-system-holdout-v1",
+  "selection": "SHA256(seed|id), distinct brand and category, nonempty brand/SKU; excludes previous regression products",
+  "population": 3042,
+  "product_ids": [1254,3161,2959,2518,1990,2929,330,1558,2015,789,1339,3017],
+  "regression_ids": [26,187,285,421,484,488,661]
+}

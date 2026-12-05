@@ -1,0 +1,233 @@
+{
+  "RS4021xs+": {
+    "sources": [
+      {
+        "url": "https://global.download.synology.com/download/Document/Hardware/DataSheet/RackStation/21-year/RS4021xs+/rus/Synology_RS4021xs+_Data_Sheet_rus.pdf",
+        "text": "Datasheet\nRackStation\n\nВысокопроизводительное\n3U хранилище для\nуправления\nкорпоративными данными\nSynology RackStation RS4021xs+ — это\nмощное 16-отсечное 3U хранилище,\nразработанное для высокой пропускной\nспособности и целостности данных, с\nвстроенным резервным питанием.\nОснащенный 8-ядерным процессором и\nвозможностью расширения до 64 ГБ\nпамяти, RS4021xs+ способен поддерживать\nтребовательные сервисы, включая\nвиртуализацию, почту, офисное\nсотрудничество и видеонаблюдение, чтобы\nудовлетворить уникальные требования\nкорпоративных сред.\nУскоренная производительность\nБолее 403,000 случайных операций\nчтения IOPS и производительность\nпоследовательного чтения 6,200 МБ/с\n1\nМощные вычисления\nПоддержка множества вычислительно-\nинтенсивных сервисов с 8-ядерным\nпроцессором Intel\n®\nРасширяемость\nДва слота расширения PCIe позволяют\nиспользовать адаптеры кэша M.2 NVMe\nи сетевые карты с высокой пропускной\nспособностью\n2\nРезервное питание\nОбеспечьте непрерывность бизнеса с\nдвумя резервными источниками питания\nМасштабируемость по требованию\nПоддерживает до 40 отсеков для дисков\nс использованием двух\nRX1217RP/RX1217\n3\nRackStation\nRS4021xs+\nХарактеристики\t1\tRackStation RS4021xs+\n\nСоздан для работы с интенсивными рабочими нагрузками\nSynology RackStation RS4021xs+ создан для обеспечения исключительной\nпроизводительности, гибкости и масштабируемости в требовательных корпоративных\nсредах.\nБолее 403 000 IOPS случайного чтения 4K и 6 200 МБ/с последовательной\nпроизводительности чтения для требовательных рабочих нагрузок\n1\nОснащен 16 отсеками для дисков, поддерживающими как SATA HDD/SSD 2.5/3.5\" диски\n4\n,\nрасширяемыми до 40 отсеков с использованием двух блоков расширения Synology\nRX1217RP/RX1217\n3\nОптимизировано для защиты и целостности данных\nПримечания:\n1. Показатели производительности получены в результате внутреннего тестирования Synology. Фактическая\nсовместимости (http://sy.to/rs4021xspdsnc) .\n(http://sy.to/rs4021xspdeu) , продаются отдельно.\n4. Проверьте наш список совместимости (http://sy.to/rs4021xspdc) для поддерживаемых дисков.\n&. Некоторые расширенные функции требуют Virtual Machine Manager Pro (http://sy.to/rs4021xspvmmp) . Одна\nлицензия Virtual DSM (http://sy.to/rs4021xspdsml) включена, для запуска дополнительных экземпляров\nУзнать больше (http://sy.to/rs4021xspdsmplp) о лицензиях.\nустройств требуются дополнительные лицензии (http://sy.to/rs4021xspdsdl) .\nПримечания:\n1. На моделях, у которых 5-7 цифры серийного номера T2R. Обратитесь к Уведомлению о изменении продукта",
+        "kind": "verified_context",
+        "hash": "5440e04000b4014d39c950cf183cba88d2e0c221ac07f75434f9094045b0f0ec",
+        "parsed": []
+      }
+    ]
+  },
+  "DS423": {
+    "sources": [
+      {
+        "url": "https://www.synology.com/ru-ru/products",
+        "text": "увеличения объема памяти](https://www.synology.com/ru-ru/products/DS225+)\n\n## Серия Value\n\nРешение для частного облака, предназначенное для простого управления и безопасного обмена данными и многого другого.\n\n[https://www.synology.com/ru-ru/products/DS423](https://www.synology.com/ru-ru/products/DS423)\n\n[DS423 4 отсека Скорость чтения более 223 Мбит/с Низкий уровень шума 22,9 дБ Поддержка файловой системы Btrfs](https://www.synology.com/ru-ru/products/DS423)\n\n[https://www.synology.com/ru-ru/products/DS223](https://www.synology.com/ru-ru/products/DS223)\n\n\n[https://www.synology.com/ru-ru/products/DS124](https://www.synology.com/ru-ru/products/DS124)\n\n\n## Серия J\n\nНачните с консолидации файлов с помощью простых средств управления и совместного использования.\n\n[https://www.synology.com/ru-ru/products/DS223j](https://www.synology.com/ru-ru/products/DS223j)\n\n\n## Серия UC\n\nНадежная сеть SAN high-availability для сред iSCSI и FC.\n\n[https://www.synology.com/ru-ru/products/UC3400](https://www.synology.com/ru-ru/products/UC3400)\n\n[UC3400 12 отсеков Контроллеры с архитектурой «активный-активный» максимально повышают эффективность служб iSCSI 8-ядерный ЦП с тактовой частотой до 2,7 ГГц с технологией Turbo Boost Более 180 000 операций ввода-вывода 4K iSCSI в секунду (IOPS) с произвольной записью](https://www.synology.com/ru-ru/products/UC3400)\n\n[https://www.synology.com/ru-ru/products/UC3200](https://www.synology.com/ru-ru/products/UC3200)\n\n[UC3200 12 отсеков Контроллеры с архитектурой «активный-активный» максимально повышают эффективность служб iSCSI Четырехъядерный процессор с тактовой частотой до 2,7 ГГц с технологией Turbo Boost Более 140 000 операций ввода-вывода в секунду при произвольной записи блоками по 4 КБ по протоколу iSCSI](https://www.synology.com/ru-ru/products/UC3200)\n\n## Серия DVA\n\nПолучайте актуальные сведения с помощью устройств для видеонаблюдения серий DVA и NVR с мощными функциями ИИ, созданных для развертывания систем, ориентированных на конфиденциальность.\n\n[https://www.synology.com/ru-ru/products/DVA7400](https://www.synology.com/ru-ru/products/DVA7400)\n\n[DVA7400 12 отсеков До 100 IP-камер До 40 задач ИИ Продвинутая аналитика ИИ](https://www.synology.com/ru-ru/products/DVA7400)\n\n[https://www.synology.com/ru-ru/products/DVA1622](https://www.synology.com/ru-ru/products/DVA1622)\n\n[DVA1622 2 отсека До 16 IP-камер 2 задачи Deep Video Analytics Выход HDMI и локальное управление](https://www.synology.com/ru-ru/products/DVA1622)\n\nРезультаты отсутствуют. Выберите другие параметры или свяжитесь с нами для получения помощи, чтобы найти подходящее устройство Synology NAS.\n\nСравнить продукты\n\nСравнение\n\nСброс",
+        "kind": "verified_context",
+        "hash": "fb48f0678573a8f6c283034ecab0a988543a9a5cd9b13027f64235c504eb4dbf",
+        "parsed": []
+      }
+    ]
+  },
+  "legacy_rows": [
+    {
+      "id": "b08f70d06f98d2dcf2a10a8f",
+      "key": "custom_6c12d7f7153d62a033da8c7d254028a611717f5e3231ae303733d31e1bfc6395",
+      "name": "Примечания",
+      "value": "1. Показатели производительности получены в результате внутреннего тестирования Synology. Фактическая",
+      "unit": null,
+      "matched_names": [],
+      "status": "source_conflict",
+      "current_values": [],
+      "evidence": [
+        {
+          "source_id": 661,
+          "url": "https://global.download.synology.com/download/Document/Hardware/DataSheet/RackStation/21-year/RS4021xs+/rus/Synology_RS4021xs+_Data_Sheet_rus.pdf",
+          "title": "global.download.synology.com/download/Document/Hardware...",
+          "quote": "Примечания:\n1. Показатели производительности получены в результате внутреннего тестирования Synology. Фактическая",
+          "fetched_at": "2026-11-16T13:13:54+00:00",
+          "verification": "confirmed",
+          "source_kind": "verified_registry"
+        }
+      ],
+      "verification": "confirmed",
+      "requires_manual_acceptance": false
+    },
+    {
+      "id": "35c3f4a2ab8445cd44d9535b",
+      "key": "custom_6c12d7f7153d62a033da8c7d254028a611717f5e3231ae303733d31e1bfc6395",
+      "name": "Примечания",
+      "value": "1. На моделях, у которых 5-7 цифры серийного номера T2R. Обратитесь к Уведомлению о изменении продукта",
+      "unit": null,
+      "matched_names": [],
+      "status": "source_conflict",
+      "current_values": [],
+      "evidence": [
+        {
+          "source_id": 661,
+          "url": "https://global.download.synology.com/download/Document/Hardware/DataSheet/RackStation/21-year/RS4021xs+/rus/Synology_RS4021xs+_Data_Sheet_rus.pdf",
+          "title": "global.download.synology.com/download/Document/Hardware...",
+          "quote": "Примечания:\n1. На моделях, у которых 5-7 цифры серийного номера T2R. Обратитесь к Уведомлению о изменении продукта",
+          "fetched_at": "2026-11-16T13:13:54+00:00",
+          "verification": "confirmed",
+          "source_kind": "verified_registry"
+        }
+      ],
+      "verification": "confirmed",
+      "requires_manual_acceptance": false
+    },
+    {
+      "id": "847073238a5f0a68dd29b548",
+      "key": "custom_207a3ba107a5aaacf4db97bb469f39fce51d62b6895e64b0041bbfc0a7762e54",
+      "name": "совместимости (http",
+      "value": "//sy.to/rs4021xspdsnc) .",
+      "unit": null,
+      "matched_names": [],
+      "status": "add",
+      "current_values": [],
+      "evidence": [
+        {
+          "source_id": 661,
+          "url": "https://global.download.synology.com/download/Document/Hardware/DataSheet/RackStation/21-year/RS4021xs+/rus/Synology_RS4021xs+_Data_Sheet_rus.pdf",
+          "title": "global.download.synology.com/download/Document/Hardware...",
+          "quote": "совместимости (http://sy.to/rs4021xspdsnc) .",
+          "fetched_at": "2026-11-16T13:13:54+00:00",
+          "verification": "confirmed",
+          "source_kind": "verified_registry"
+        }
+      ],
+      "verification": "confirmed",
+      "requires_manual_acceptance": false
+    },
+    {
+      "id": "f6bbdbdc4a8f7bf4ff787fb0",
+      "key": "custom_ba806a1245cec4924d2362765a3e367356beb287aa1a6046327b9142978cc3e1",
+      "name": "(http",
+      "value": "//sy.to/rs4021xspdeu) , продаются отдельно",
+      "unit": null,
+      "matched_names": [],
+      "status": "add",
+      "current_values": [],
+      "evidence": [
+        {
+          "source_id": 661,
+          "url": "https://global.download.synology.com/download/Document/Hardware/DataSheet/RackStation/21-year/RS4021xs+/rus/Synology_RS4021xs+_Data_Sheet_rus.pdf",
+          "title": "global.download.synology.com/download/Document/Hardware...",
+          "quote": "(http://sy.to/rs4021xspdeu) , продаются отдельно.",
+          "fetched_at": "2026-11-16T13:13:54+00:00",
+          "verification": "confirmed",
+          "source_kind": "verified_registry"
+        }
+      ],
+      "verification": "confirmed",
+      "requires_manual_acceptance": false
+    },
+    {
+      "id": "859f5a5b836ebd1653b4f7d4",
+      "key": "custom_9b94e5b3d6be95d48e4139e0af31f5fa15a8347555895761e1ce20e965da31fe",
+      "name": "4. Проверьте наш список совместимости (http",
+      "value": "//sy.to/rs4021xspdc) для поддерживаемых дисков",
+      "unit": null,
+      "matched_names": [],
+      "status": "add",
+      "current_values": [],
+      "evidence": [
+        {
+          "source_id": 661,
+          "url": "https://global.download.synology.com/download/Document/Hardware/DataSheet/RackStation/21-year/RS4021xs+/rus/Synology_RS4021xs+_Data_Sheet_rus.pdf",
+          "title": "global.download.synology.com/download/Document/Hardware...",
+          "quote": "4. Проверьте наш список совместимости (http://sy.to/rs4021xspdc) для поддерживаемых дисков.",
+          "fetched_at": "2026-11-16T13:13:54+00:00",
+          "verification": "confirmed",
+          "source_kind": "verified_registry"
+        }
+      ],
+      "verification": "confirmed",
+      "requires_manual_acceptance": false
+    },
+    {
+      "id": "cf605bbb5cbfa24131c5fd46",
+      "key": "custom_b68dde03aef36a5ad9b625633547319a3d4f69a5c0cfd01f5853284e79ab18b8",
+      "name": "&. Некоторые расширенные функции требуют Virtual Machine Manager Pro (http",
+      "value": "//sy.to/rs4021xspvmmp) . Одна",
+      "unit": null,
+      "matched_names": [],
+      "status": "add",
+      "current_values": [],
+      "evidence": [
+        {
+          "source_id": 661,
+          "url": "https://global.download.synology.com/download/Document/Hardware/DataSheet/RackStation/21-year/RS4021xs+/rus/Synology_RS4021xs+_Data_Sheet_rus.pdf",
+          "title": "global.download.synology.com/download/Document/Hardware...",
+          "quote": "&. Некоторые расширенные функции требуют Virtual Machine Manager Pro (http://sy.to/rs4021xspvmmp) . Одна",
+          "fetched_at": "2026-11-16T13:13:54+00:00",
+          "verification": "confirmed",
+          "source_kind": "verified_registry"
+        }
+      ],
+      "verification": "confirmed",
+      "requires_manual_acceptance": false
+    },
+    {
+      "id": "965d9f682abb19d6f95e3947",
+      "key": "custom_789a0812f378dbef798c8f2ee54f53cba3c025aa5a79bd72531e52935a8d61ef",
+      "name": "лицензия Virtual DSM (http",
+      "value": "//sy.to/rs4021xspdsml) включена, для запуска дополнительных экземпляров",
+      "unit": null,
+      "matched_names": [],
+      "status": "add",
+      "current_values": [],
+      "evidence": [
+        {
+          "source_id": 661,
+          "url": "https://global.download.synology.com/download/Document/Hardware/DataSheet/RackStation/21-year/RS4021xs+/rus/Synology_RS4021xs+_Data_Sheet_rus.pdf",
+          "title": "global.download.synology.com/download/Document/Hardware...",
+          "quote": "лицензия Virtual DSM (http://sy.to/rs4021xspdsml) включена, для запуска дополнительных экземпляров",
+          "fetched_at": "2026-11-16T13:13:54+00:00",
+          "verification": "confirmed",
+          "source_kind": "verified_registry"
+        }
+      ],
+      "verification": "confirmed",
+      "requires_manual_acceptance": false
+    },
+    {
+      "id": "d19080c71216b904c55210c2",
+      "key": "custom_5e6850b20924d2d8f51884789987d28732610754b51ae19fad7ca52bee6b1ad0",
+      "name": "Узнать больше (http",
+      "value": "//sy.to/rs4021xspdsmplp) о лицензиях",
+      "unit": null,
+      "matched_names": [],
+      "status": "add",
+      "current_values": [],
+      "evidence": [
+        {
+          "source_id": 661,
+          "url": "https://global.download.synology.com/download/Document/Hardware/DataSheet/RackStation/21-year/RS4021xs+/rus/Synology_RS4021xs+_Data_Sheet_rus.pdf",
+          "title": "global.download.synology.com/download/Document/Hardware...",
+          "quote": "Узнать больше (http://sy.to/rs4021xspdsmplp) о лицензиях.",
+          "fetched_at": "2026-11-16T13:13:54+00:00",
+          "verification": "confirmed",
+          "source_kind": "verified_registry"
+        }
+      ],
+      "verification": "confirmed",
+      "requires_manual_acceptance": false
+    },
+    {
+      "id": "db1cacf76b251a428e6aeff3",
+      "key": "custom_56d8c43ec0b2c7afc407a877ba48e1c5222a5153919d0e1b8c5010dbf118528e",
+      "name": "устройств требуются дополнительные лицензии (http",
+      "value": "//sy.to/rs4021xspdsdl) .",
+      "unit": null,
+      "matched_names": [],
+      "status": "add",
+      "current_values": [],
+      "evidence": [
+        {
+          "source_id": 661,
+          "url": "https://global.download.synology.com/download/Document/Hardware/DataSheet/RackStation/21-year/RS4021xs+/rus/Synology_RS4021xs+_Data_Sheet_rus.pdf",
+          "title": "global.download.synology.com/download/Document/Hardware...",
+          "quote": "устройств требуются дополнительные лицензии (http://sy.to/rs4021xspdsdl) .",
+          "fetched_at": "2026-11-16T13:13:54+00:00",
+          "verification": "confirmed",
+          "source_kind": "verified_registry"
+        }
+      ],
+      "verification": "confirmed",
+      "requires_manual_acceptance": false
+    }
+  ]
+}

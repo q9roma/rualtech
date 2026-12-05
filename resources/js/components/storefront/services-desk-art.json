@@ -1,0 +1,52 @@
+{
+  "cards": [
+    {
+      "slug": "workplaces",
+      "classes": "desk-card desk-card--glow desk-a-ws",
+      "title": "Оснащение рабочих мест",
+      "description": "Компьютеры, ноутбуки, мониторы и периферия — комплектом для офиса или удалёнки."
+    },
+    {
+      "slug": "servers-storage",
+      "classes": "desk-card desk-card--glow desk-a-srv",
+      "title": "Серверы и хранение данных",
+      "description": "Серверы, СХД и накопители под ваши сервисы, нагрузку и планы роста."
+    },
+    {
+      "slug": "networks",
+      "classes": "desk-card desk-a-net",
+      "title": "Сети и Wi-Fi",
+      "description": "Коммутаторы, маршрутизаторы и точки доступа под число подключений."
+    },
+    {
+      "slug": "meeting-rooms",
+      "classes": "desk-card desk-a-vid",
+      "title": "Переговорные и видеосвязь",
+      "description": "Камеры, спикерфоны, видеотерминалы и дисплеи для встреч."
+    },
+    {
+      "slug": "printing",
+      "classes": "desk-card desk-a-prn",
+      "title": "Печать и расходники",
+      "description": "Принтеры, МФУ и картриджи под объём печати и бюджет."
+    },
+    {
+      "slug": "power",
+      "classes": "desk-card desk-a-ups",
+      "title": "Бесперебойное питание",
+      "description": "ИБП и аккумуляторы под нагрузку и нужное время автономной работы."
+    },
+    {
+      "slug": "pc-upgrade",
+      "classes": "desk-card desk-a-pc",
+      "title": "Сборка и модернизация ПК",
+      "description": "Подбор комплектующих для новой сборки или апгрейда."
+    },
+    {
+      "slug": "software",
+      "classes": "desk-card desk-a-sw",
+      "title": "Программное обеспечение",
+      "description": "Лицензии для рабочих мест и видеосвязи — в нужной редакции и формате поставки."
+    }
+  ]
+}

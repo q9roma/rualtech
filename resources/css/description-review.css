@@ -1,0 +1,36 @@
+/* Soft warning marker uses the existing catalogue warning backgrounds. */
+:root { --admin-description-warning-bg:#fffbeb; }
+.dark { --admin-description-warning-bg:#392d19; }
+.description-review-uncertain {
+    display:inline;
+    white-space:inherit;
+    line-height:inherit;
+    user-select:text;
+    border:0;
+    background:var(--admin-description-warning-bg);
+    text-decoration:none;
+    box-decoration-break:clone;
+    -webkit-box-decoration-break:clone;
+    padding:0 2px;
+}
+.description-review-uncertain:hover { background:color-mix(in srgb,var(--admin-description-warning-bg) 85%,var(--foreground)); }
+.description-review-uncertain:focus-visible { outline-offset:2px; }
+.description-review-score { padding:12px; border:1px solid var(--border); border-radius:var(--admin-control-radius); background:var(--card); }
+.description-review-score-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.description-review-score-label { margin:0; font-size:var(--admin-text-body); line-height:20px; font-weight:500; color:var(--foreground); }
+.description-review-score-method { margin:4px 0 0; font-size:var(--admin-text-caption); line-height:18px; font-weight:400; color:var(--muted-foreground); }
+.description-review-score-value { flex-shrink:0; font-size:var(--admin-text-title); line-height:28px; font-weight:600; font-variant-numeric:tabular-nums; color:var(--foreground); }
+.description-review-meter { height:4px; margin-top:12px; overflow:hidden; border-radius:var(--admin-control-radius); background:var(--muted); }
+.description-review-meter > span { display:block; height:100%; background:var(--foreground); }
+
+.description-review-score[data-level='low'] { --description-level-color:var(--destructive); }
+.description-review-score[data-level='medium'] { --description-level-color:var(--catalog-amber,#92400e); }
+.description-review-score[data-level='high'] { --description-level-color:var(--catalog-green,#166534); }
+.dark .description-review-score[data-level='medium'] { --description-level-color:var(--catalog-amber,#fcd34d); }
+.dark .description-review-score[data-level='high'] { --description-level-color:var(--catalog-green,#86efac); }
+.description-review-score[data-level] .description-review-score-value { color:var(--description-level-color,var(--foreground)); }
+.description-review-score[data-level] .description-review-meter > span { background:var(--description-level-color,var(--foreground)); }
+
+/* Draft metadata stays separate from the description text. */
+.catalog-chat-draft .description-review-score { background:var(--muted); }
+.catalog-chat-draft .description-review-meter { background:var(--border); }

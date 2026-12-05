@@ -1,0 +1,198 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" width="480" height="480" role="img" aria-label="Сети и Wi-Fi: роутер">
+<title>Сети и Wi-Fi: роутер</title>
+<defs>
+  <linearGradient id="alu" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#f4f4f5"/><stop offset=".55" stop-color="#dedfe2"/><stop offset="1" stop-color="#cbcdd0"/>
+  </linearGradient>
+  <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#eceef0"/><stop offset=".5" stop-color="#d3d6da"/><stop offset="1" stop-color="#b9bdc2"/>
+  </linearGradient>
+  <linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#fafafa"/><stop offset=".45" stop-color="#c3c6ca"/><stop offset="1" stop-color="#8f9398"/>
+  </linearGradient>
+  <linearGradient id="dark" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#3a3b3e"/><stop offset="1" stop-color="#18191b"/>
+  </linearGradient>
+  <linearGradient id="keytop" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#3b3c40"/><stop offset="1" stop-color="#28292c"/>
+  </linearGradient>
+  <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#b8923e"/><stop offset=".5" stop-color="#e6c877"/><stop offset="1" stop-color="#b8923e"/>
+  </linearGradient>
+  <pattern id="mesh" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="4.5" cy="4.5" r="1.9" fill="#0d0d0e"/></pattern>
+  <filter id="shadow" x="-40%" y="-40%" width="180%" height="180%">
+    <feDropShadow dx="1" dy="2" stdDeviation="1.5" flood-color="#1c2034" flood-opacity=".18"/>
+    <feDropShadow dx="6" dy="14" stdDeviation="14" flood-color="#1c2034" flood-opacity=".16"/>
+  </filter>
+  <filter id="shadow-s" x="-40%" y="-40%" width="180%" height="180%">
+    <feDropShadow dx="1" dy="2" stdDeviation="1.5" flood-color="#1c2034" flood-opacity=".14"/>
+    <feDropShadow dx="4" dy="9" stdDeviation="9" flood-color="#1c2034" flood-opacity=".10"/>
+  </filter>
+  <!-- упрощение окружения: любой вторичный объект превращается в плоский светлый силуэт с тонкой кромкой -->
+  <filter id="flat" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+    <feComponentTransfer in="SourceAlpha" result="a"><feFuncA type="discrete" tableValues="0 1 1 1 1 1"/></feComponentTransfer>
+    <feMorphology in="a" operator="dilate" radius="1" result="edgeA"/>
+    <feFlood flood-color="#c9ced4" result="ec"/><feComposite in="ec" in2="edgeA" operator="in" result="edge"/>
+    <feFlood flood-color="#e3e6ea" result="fc"/><feComposite in="fc" in2="a" operator="in" result="fill"/>
+    <feMerge><feMergeNode in="edge"/><feMergeNode in="fill"/></feMerge>
+  </filter>
+  <!-- растворение окружения: от главного предмета наружу -->
+  <filter id="feather-in" filterUnits="userSpaceOnUse" x="-200" y="-200" width="880" height="880"><feGaussianBlur stdDeviation="44"/></filter>
+  <!-- страховка: у самой кромки кадра всегда ноль -->
+  <filter id="feather-out" filterUnits="userSpaceOnUse" x="0" y="0" width="480" height="480"><feGaussianBlur stdDeviation="22"/></filter>
+  <mask id="edge" maskUnits="userSpaceOnUse" x="0" y="0" width="480" height="480">
+    <rect x="52" y="52" width="376" height="376" rx="60" fill="#fff" filter="url(#feather-out)"/>
+  </mask>
+
+  <linearGradient id="fin" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#f4f6f8"/><stop offset=".45" stop-color="#d7dbe0"/><stop offset=".55" stop-color="#c3c8ce"/><stop offset="1" stop-color="#eef0f3"/>
+  </linearGradient>
+  <linearGradient id="finblock" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#ffffff" stop-opacity=".55"/><stop offset=".5" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#5b6470" stop-opacity=".22"/>
+  </linearGradient>
+  <linearGradient id="pipe" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#8d939b"/><stop offset=".3" stop-color="#f7f8f9"/><stop offset=".55" stop-color="#c7ccd2"/><stop offset="1" stop-color="#7d838b"/>
+  </linearGradient>
+  <linearGradient id="frame" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#3a3c40"/><stop offset=".5" stop-color="#232427"/><stop offset="1" stop-color="#18191b"/>
+  </linearGradient>
+  <radialGradient id="throat" cx=".5" cy=".5" r=".5">
+    <stop offset=".7" stop-color="#0c0d0e"/><stop offset="1" stop-color="#1c1d20"/>
+  </radialGradient>
+  <linearGradient id="blade2" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#7a8089"/><stop offset=".55" stop-color="#535860"/><stop offset="1" stop-color="#3c4046"/>
+  </linearGradient>
+  <radialGradient id="hub" cx=".38" cy=".34" r=".75">
+    <stop offset="0" stop-color="#5a5e65"/><stop offset=".6" stop-color="#2c2e32"/><stop offset="1" stop-color="#1d1e21"/>
+  </radialGradient>
+  <filter id="ao" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6"/></filter>
+  <linearGradient id="pcb" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#2c7a4f"/><stop offset=".5" stop-color="#1f6440"/><stop offset="1" stop-color="#174f33"/>
+  </linearGradient>
+  <linearGradient id="chip" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#3a3c41"/><stop offset=".15" stop-color="#202125"/><stop offset="1" stop-color="#121315"/>
+  </linearGradient>
+  <linearGradient id="gold2" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#f3dc92"/><stop offset=".5" stop-color="#d4ae55"/><stop offset="1" stop-color="#a9852f"/>
+  </linearGradient>
+  <pattern id="traces" width="26" height="26" patternUnits="userSpaceOnUse">
+    <path d="M0 13H9L13 9V0M26 17H17L13 21V26" fill="none" stroke="#3a8f60" stroke-width="1" opacity=".45"/>
+  </pattern>
+  <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#f6f7f8"/><stop offset="1" stop-color="#e9ebee"/>
+  </linearGradient>
+  <linearGradient id="wrapblue" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#86a0ff"/><stop offset=".55" stop-color="#6f8cff"/><stop offset="1" stop-color="#5a76ea"/>
+  </linearGradient>
+  <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </linearGradient>
+
+  <linearGradient id="alu" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#f7f7f8"/><stop offset=".35" stop-color="#e6e7e9"/><stop offset=".7" stop-color="#d3d5d8"/><stop offset="1" stop-color="#c3c6ca"/>
+  </linearGradient>
+  <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#f1f3f5"/><stop offset=".3" stop-color="#dadde1"/><stop offset=".55" stop-color="#e6e8eb"/><stop offset="1" stop-color="#b2b7bd"/>
+  </linearGradient>
+  <linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#d9dce0"/><stop offset=".55" stop-color="#9da2a9"/><stop offset=".8" stop-color="#c9cdd2"/><stop offset="1" stop-color="#7f848b"/>
+  </linearGradient>
+  <linearGradient id="dark" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#46474b"/><stop offset=".45" stop-color="#27282b"/><stop offset="1" stop-color="#131416"/>
+  </linearGradient>
+  <linearGradient id="keytop" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#45464b"/><stop offset=".12" stop-color="#36373b"/><stop offset=".85" stop-color="#2a2b2e"/><stop offset="1" stop-color="#1f2023"/>
+  </linearGradient>
+  <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#a9852f"/><stop offset=".45" stop-color="#f3dc92"/><stop offset=".6" stop-color="#d4ae55"/><stop offset="1" stop-color="#a9852f"/>
+  </linearGradient>
+  <linearGradient id="plastic" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#f6f7f8"/><stop offset="1" stop-color="#e8eaed"/>
+  </linearGradient>
+  <linearGradient id="antenna" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#121314"/><stop offset=".35" stop-color="#4a4c50"/><stop offset=".55" stop-color="#2a2b2e"/><stop offset="1" stop-color="#151617"/>
+  </linearGradient>
+  <linearGradient id="cablegr" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#101112"/><stop offset=".4" stop-color="#3d3f43"/><stop offset="1" stop-color="#151617"/>
+  </linearGradient>
+  <radialGradient id="socketdeep" cx=".5" cy=".45" r=".6">
+    <stop offset="0" stop-color="#d9dce0"/><stop offset=".75" stop-color="#e9ebee"/><stop offset="1" stop-color="#cfd3d8"/>
+  </radialGradient>
+  <radialGradient id="rim" cx=".38" cy=".32" r=".8">
+    <stop offset="0" stop-color="#55575c"/><stop offset=".55" stop-color="#26272a"/><stop offset="1" stop-color="#101112"/>
+  </radialGradient>
+  <radialGradient id="pad" cx=".4" cy=".35" r=".75">
+    <stop offset="0" stop-color="#3c3e43"/><stop offset="1" stop-color="#222326"/>
+  </radialGradient>
+  <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </linearGradient>
+  <pattern id="brush" width="480" height="1.6" patternUnits="userSpaceOnUse">
+    <rect width="480" height=".5" fill="#fff" opacity=".22"/><rect y="1" width="480" height=".3" fill="#7a8089" opacity=".07"/>
+  </pattern>
+  <pattern id="fabric" width="5" height="5" patternUnits="userSpaceOnUse">
+    <rect width="5" height="5" fill="#1b1c1e"/><circle cx="2.5" cy="2.5" r="1.1" fill="#0a0a0b"/><circle cx="1.8" cy="1.8" r=".45" fill="#3a3c40"/>
+  </pattern>
+  <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
+
+  <filter id="shadow" x="-40%" y="-40%" width="180%" height="180%">
+    <feDropShadow dx="0" dy="1" stdDeviation="1" flood-color="#0c0f1c" flood-opacity=".2"/>
+    <feDropShadow dx="2" dy="5" stdDeviation="4" flood-color="#1c2034" flood-opacity=".18"/>
+    <feDropShadow dx="10" dy="22" stdDeviation="20" flood-color="#1c2034" flood-opacity=".20"/>
+  </filter>
+  <!-- рельеф: высота = форма предмета + яркость поверхности; освещение сверху слева -->
+  <!-- мягкая фаска по контуру каждого элемента: высота только из формы, плоскости не темнеют -->
+  <filter id="real" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="2.2" result="h"/>
+    <feSpecularLighting in="h" surfaceScale="2.4" specularConstant=".42" specularExponent="26" lighting-color="#ffffff" result="spec"><feDistantLight azimuth="235" elevation="40"/></feSpecularLighting>
+    <feComposite in="spec" in2="SourceAlpha" operator="in" result="specIn"/>
+    <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7" result="noise"/>
+    <feColorMatrix in="noise" type="matrix" values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .025 0" result="grain"/>
+    <feComposite in="grain" in2="SourceAlpha" operator="in" result="grainIn"/>
+    <feMerge result="m"><feMergeNode in="SourceGraphic"/><feMergeNode in="grainIn"/><feMergeNode in="specIn"/></feMerge>
+    <feComposite in="m" in2="SourceAlpha" operator="in"/>
+  </filter>
+  <mask id="near" maskUnits="userSpaceOnUse" x="-200" y="-200" width="880" height="880">
+    <rect x="74" y="86" width="332" height="294" rx="48" fill="#fff" filter="url(#feather-in)"/>
+    
+  </mask>
+</defs>
+<g mask="url(#edge)"><g transform="translate(240 240) scale(1.1) translate(-240 -240)"><g mask="url(#near)"><g filter="url(#flat)">
+<path d="M190 354C190 420 150 440 120 520" fill="none" stroke="#000" stroke-width="10" stroke-linecap="round"/>
+<path d="M240 354C240 430 260 450 270 520" fill="none" stroke="#000" stroke-width="10" stroke-linecap="round"/>
+<path d="M290 354C290 410 340 430 400 500" fill="none" stroke="#000" stroke-width="10" stroke-linecap="round"/>
+<rect x="180" y="352" width="20" height="16" rx="3"/><rect x="230" y="352" width="20" height="16" rx="3"/><rect x="280" y="352" width="20" height="16" rx="3"/>
+</g></g></g></g>
+<g transform="translate(240 240) scale(1.1) translate(-240 -240)"><g filter="url(#shadow)"><g filter="url(#real)">
+<rect x="123" y="112" width="18" height="104" rx="9" fill="url(#antenna)"/>
+<rect x="127" y="118" width="3" height="88" rx="1.5" fill="#fff" opacity=".18"/>
+<rect x="116" y="196" width="32" height="22" rx="7" fill="#2f3033"/>
+<rect x="231" y="112" width="18" height="104" rx="9" fill="url(#antenna)"/>
+<rect x="235" y="118" width="3" height="88" rx="1.5" fill="#fff" opacity=".18"/>
+<rect x="224" y="196" width="32" height="22" rx="7" fill="#2f3033"/>
+<rect x="339" y="112" width="18" height="104" rx="9" fill="url(#antenna)"/>
+<rect x="343" y="118" width="3" height="88" rx="1.5" fill="#fff" opacity=".18"/>
+<rect x="332" y="196" width="32" height="22" rx="7" fill="#2f3033"/>
+<rect x="100" y="206" width="280" height="148" rx="30" fill="url(#plastic)" stroke="#d3d6da" stroke-width="1.6"/>
+<rect x="114" y="212" width="252" height="56.2" rx="22" fill="url(#gloss)" opacity=".7"/>
+<rect x="111" y="217" width="258" height="126" rx="22" fill="none" stroke="#e8eaec" stroke-width="1.2"/>
+<path d="M130 352.5H350" stroke="#c4c8cd" stroke-width="1.2"/>
+<g transform="translate(180 300)"><path d="M0 -6v5.5M-4.5 -3.8a6.200 6.200 0 1 0 9 0" fill="none" stroke="#a7acb3" stroke-width="1.6" stroke-linecap="round"/></g>
+<circle cx="180" cy="326" r="8" fill="#3fcf68" opacity=".45" filter="url(#glow)"/>
+<circle cx="180" cy="326" r="4.5" fill="#3fcf68"/>
+<circle cx="178.7" cy="324.700" r="1.3" fill="#fff" opacity=".8"/>
+<g transform="translate(220 300)"><path d="M-7 -2a10 10 0 0 1 14 0M-4 1a5.5 5.500 0 0 1 8 0" fill="none" stroke="#a7acb3" stroke-width="1.6" stroke-linecap="round"/><circle cy="4" r="1.4" fill="#a7acb3"/></g>
+<circle cx="220" cy="326" r="8" fill="#3fcf68" opacity=".45" filter="url(#glow)"/>
+<circle cx="220" cy="326" r="4.5" fill="#3fcf68"/>
+<circle cx="218.7" cy="324.700" r="1.3" fill="#fff" opacity=".8"/>
+<g transform="translate(260 300)"><circle r="6.300" fill="none" stroke="#a7acb3" stroke-width="1.4"/><ellipse rx="2.8" ry="6.300" fill="none" stroke="#a7acb3" stroke-width="1.2"/><path d="M-6.300 0h12.600" stroke="#a7acb3" stroke-width="1.2"/></g>
+<circle cx="260" cy="326" r="8" fill="#3fcf68" opacity=".45" filter="url(#glow)"/>
+<circle cx="260" cy="326" r="4.5" fill="#3fcf68"/>
+<circle cx="258.7" cy="324.700" r="1.3" fill="#fff" opacity=".8"/>
+<g transform="translate(300 300)"><rect x="-5.500" y="-5" width="11" height="8.500" rx="1.500" fill="none" stroke="#a7acb3" stroke-width="1.4"/><path d="M-2.800 3.500v2.800M0 3.500v2.800M2.800 3.500v2.800" stroke="#a7acb3" stroke-width="1.2"/></g>
+<circle cx="300" cy="326" r="4.5" fill="#d2d5d9"/>
+</g></g></g>
+<g mask="url(#edge)"><g transform="translate(240 240) scale(1.1) translate(-240 -240)"><g mask="url(#near)"><g filter="url(#flat)">
+
+</g></g></g></g>
+</svg>

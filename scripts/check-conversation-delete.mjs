@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {requestConversationDeletion,conversationDeletionError} from '../resources/js/lib/catalog-conversation-delete.ts';
+const next={conversationId:'new',turns:[],conversations:[{id:'new'}]};
+const calls=[];
+assert.equal(await requestConversationDeletion(async(url,body)=>{calls.push({url,body});return next;},'old','old'),next);
+assert.deepEqual(calls,[{url:'/admin/assistant/conversations/old',body:{conversation_id:'old'}}]);
+await assert.rejects(()=>requestConversationDeletion(async()=>({...next,conversations:[{id:'old'}]}),'old','old'));
+await assert.rejects(()=>requestConversationDeletion(async()=>({...next,conversationId:'old'}),'old','old'));
+let retries=0,progress=[];
+assert.equal(await requestConversationDeletion(async()=>++retries<3?{pending:true,message:'Жду обработки'}:next,'old','old',{pause:async()=>{},onPending:message=>progress.push(message)}),next);
+assert.equal(retries,3);assert.equal(progress.length,2);
+await assert.rejects(()=>requestConversationDeletion(async()=>({pending:true,message:'Жду'}),'old','old',{pause:async()=>{},attempts:2}),error=>error.response.status===409);
+const busyReason='Дождитесь ответа помощника, затем удалите диалог.';
+assert.equal(conversationDeletionError({response:{status:409,data:{message:busyReason}}}),busyReason);
+assert.match(conversationDeletionError({response:{status:419}}),/Сессия истекла/);
+assert.match(conversationDeletionError({response:{status:500}}),/Не удалось подтвердить/);
+console.log('Conversation deletion handler: success, unconfirmed removal, safe preparation/application wait, active execution and failures passed.');
