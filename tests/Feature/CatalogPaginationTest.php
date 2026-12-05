@@ -8,6 +8,7 @@ class CatalogPaginationTest extends TestCase {
     use RefreshDatabase;
     public function test_five_at_a_time_until_end_without_repeats_or_additional_model_calls():void {
         $u=User::factory()->create(['is_admin'=>true]);$this->actingAs($u);config(['ai.description_provider'=>'reg','ai.reg.api_key'=>'fake']);
+        Product::create(['id'=>1000,'name'=>'Unrelated product']); // IDs must not accidentally equal cursor offsets.
         for($i=0;$i<12;$i++)Product::create(['name'=>'Клавиатура '.$i,'photos'=>[]]);
         Product::create(['name'=>'Мышь']);
         $call=['id'=>'call_1','type'=>'function','function'=>['name'=>'search_products','arguments'=>'{"query":"Клавиатура","limit":5}']];

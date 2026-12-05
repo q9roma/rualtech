@@ -35,6 +35,7 @@ final class CatalogChatProductSearch {
         $products=array_map(fn($p)=>[...app(CatalogChatTools::class)->card($p),
             'description_origin'=>\App\Admin\Search\CatalogText::forProduct($p)['origin']],$page);
         $next=!empty($search['legacy_id_cursor'])?($search['ids'][$result['cursor']-1]??$cursor):$result['cursor'];
+        $search['page_ids'][(string)$cursor]=array_column($products,'id');
         $state['product_searches'][$id]=[...$search,'cursor'=>$next,'page_size'=>5,'has_more'=>$hasMore];
         $state['selection']=array_column($products,'id');
         $state['known_ids']=array_slice(array_values(array_unique([...($state['known_ids']??[]),...$state['selection']])),-30);

@@ -252,7 +252,16 @@ class CatalogChatController extends Controller {
             }
             $payload=$this->payload($r,$c);$result=null;
             foreach($payload['turns'] as $turn) foreach($turn['cards'] as $card) if(($card['pagination']['search_id']??null)===$data['search_id'])$result=$card;
-            $newIds=$page!==null?array_column($page['products'],'id'):array_column(array_filter($result['products']??[],fn($product)=>$product['id']>(int)$data['cursor']),'id');
+            $search=$state['product_searches'][$data['search_id']]??[];
+            $newIds=$page!==null?array_column($page['products'],'id'):($search['page_ids'][(string)$data['cursor']]??null);
+            if($newIds===null) {
+                // Old saved searches have no page ledger. Their cursor is an ID only in legacy mode.
+                $loaded=$result['products']??[];
+                $retryProducts=!isset($search['filters']) || !empty($search['legacy_id_cursor'])
+                    ? array_filter($loaded,fn($product)=>$product['id']>(int)$data['cursor'])
+                    : array_slice($loaded,(int)$data['cursor'],5);
+                $newIds=array_column($retryProducts,'id');
+            }
             return response()->json([...$payload,'products'=>array_values(array_filter($result['products']??[],fn($product)=>in_array($product['id'],$newIds,true))),'pagination'=>$result['pagination']??['next_url'=>null]]);
         } finally {$lock->release();}
     }

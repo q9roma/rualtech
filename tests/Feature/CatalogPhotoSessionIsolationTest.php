@@ -125,7 +125,10 @@ class CatalogPhotoSessionIsolationTest extends TestCase
     {
         [$p,$a,$b]=$this->fixture();$queue=app(CatalogPhotoQueue::class);$queue->plan($a);
         $task=DB::table('catalog_photo_tasks')->first();
-        $hash=hash('sha256',json_encode([json_decode($task->payload,true),[]],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR));
+        // Recreate the original writer's field order: MySQL JSON reorders object keys on read.
+        $stored=json_decode($task->payload,true);
+        $payload=array_replace(array_fill_keys(['id','brand','sku','name','ean','ean_conflict'],null),$stored);
+        $hash=hash('sha256',json_encode([$payload,[]],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR));
         DB::table('catalog_photo_tasks')->where('id',$task->id)->update(['identity_hash'=>$hash]);
         $queue->plan($a);$queue->plan($b);$queue->plan($a);
         $this->assertDatabaseCount('catalog_photo_tasks',2);
